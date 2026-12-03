@@ -1,5 +1,5 @@
 prototype: backfill
-trigger: hz(10, hour)
+trigger: hz(100, hour)
 metadata:
   table: boosts
 generator:
