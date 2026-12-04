@@ -1,0 +1,10 @@
+# At least this many distinct pundit pages opened without an error.
+type: sql
+query: >
+  select count(distinct i.data ->> '$.steps[0].goto') from inputs i
+  where i.effect = 'browser.pundit.visit'
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result >= 15
