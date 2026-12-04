@@ -1,0 +1,11 @@
+# Every seeded pundit's page was opened at least once.
+type: sql
+query: >
+  select count(*) from inputs p
+  where p.effect = 'pundits.create'
+  and not exists (
+    select 1 from inputs v
+    where v.effect = 'browser.pundit.visit'
+    and v.data ->> '$.steps[0].goto' = '/pundits/' || (p.data ->> '$.slug')
+  );
+expect: result == 0

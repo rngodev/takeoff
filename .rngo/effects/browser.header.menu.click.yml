@@ -1,0 +1,24 @@
+# The mobile menu: open it, then follow one of its links.
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'header button[aria-label="Toggle menu"]'},
+      {'click': 'header > div.border-t a', 'text': link},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+    link:
+      type: select
+      options:
+        - generator: { type: constant, value: Takes }
+        - generator: { type: constant, value: Pundits }

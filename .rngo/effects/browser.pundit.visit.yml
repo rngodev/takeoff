@@ -1,0 +1,17 @@
+# Visits every pundit once (cursor: unique); the
+# browser-visited-every-pundit signal checks that none was missed.
+prototype: realtime
+channel: browser
+trigger: hz(3, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name}
+    ]}
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create
+      cursor: unique

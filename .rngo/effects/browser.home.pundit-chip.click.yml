@@ -1,0 +1,11 @@
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: constant
+  value:
+    steps:
+      - goto: /
+      - click: main a[href^="/pundits/"]
+      - pathStartsWith: /pundits/
+      - see: h1

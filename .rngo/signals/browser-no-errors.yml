@@ -1,0 +1,7 @@
+# Every browser action passed: no step failed, and no page error, console
+# error or failed request. Each failure's text is in the error outputs.
+type: sql
+query: >
+  select count(*) from outputs
+  where channel = 'browser' and level = 'error';
+expect: result == 0

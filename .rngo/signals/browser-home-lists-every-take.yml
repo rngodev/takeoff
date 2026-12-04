@@ -1,0 +1,13 @@
+# Every home page visit listed exactly the seeded takes. -1 if no visit
+# reported a count.
+type: sql
+query: >
+  select case when count(*) = 0 then -1 else sum(
+    cast(substr(o.data, length('count tbody tr: ') + 1) as integer)
+      != (select count(*) from inputs where effect = 'takes.create')
+  ) end
+  from outputs o
+  join inputs i on i.id = o.input_id
+  where i.effect = 'browser.home.visit'
+  and o.data like 'count tbody tr: %';
+expect: result == 0

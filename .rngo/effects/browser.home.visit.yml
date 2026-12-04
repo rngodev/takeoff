@@ -1,0 +1,14 @@
+# The home page lists every take. The count step's output is checked against
+# the seeded takes by the browser-home-lists-every-take signal.
+prototype: realtime
+channel: browser
+trigger: hz(3, minute)
+generator:
+  type: constant
+  value:
+    steps:
+      - goto: /
+      - see: h1
+        text: accountability
+      - see: tbody tr
+      - count: tbody tr

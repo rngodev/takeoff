@@ -1,0 +1,19 @@
+# The back link is the first link on the page after the header's, so the first
+# link to the take's pundit is it (the pundit chip comes later).
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'main a[href^="/pundits/"]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

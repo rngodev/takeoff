@@ -1,0 +1,17 @@
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'h1 ~ div a[href^="/pundits/"]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

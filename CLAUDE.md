@@ -168,3 +168,11 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 ```
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
+
+**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it, bump the expected count in `.rngo/signals/browser-every-action-ran.yml`, and update `.rngo/COVERAGE.md`.
+
+## rngo eval
+
+The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, the `api` channel calls the API with curl, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser. `.rngo/COVERAGE.md` lists what the browser effects cover and what they can't reach.
+
+To run it locally, start Lightpanda (`lightpanda serve --port 9222`) and the app against an empty, migrated database, then run `rngo eval --scenario ci` with `DATABASE_URL` and `API_BASE_URL` set. The spec seeds with a fixed seed, so reset the database between runs.

@@ -149,6 +149,29 @@ jobs:
 
       - run: rngo --version && psql --version
 
+      # The browser channel runs scripts/browse.mjs, which needs puppeteer-core
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # A headless browser for the browser channel, serving CDP on port 9222
+      - name: Start Lightpanda
+        run: |
+          gh release download "$LIGHTPANDA_VERSION" --repo lightpanda-io/browser \
+            --pattern lightpanda-x86_64-linux --dir "$RUNNER_TEMP/lightpanda"
+          chmod +x "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux"
+          "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux" serve --host 127.0.0.1 --port 9222 \
+            > "$RUNNER_TEMP/lightpanda.log" 2>&1 &
+          curl -sS --fail --retry 10 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:9222/json/version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIGHTPANDA_VERSION: "1.0.7"
+          LIGHTPANDA_DISABLE_TELEMETRY: "true"
+
       # Exits non-zero when a signal's expectation fails, which fails the check
       - name: Evaluate
         run: rngo eval --scenario ci
@@ -166,7 +189,23 @@ jobs:
           select effect, count(*) as inputs from inputs group by effect order by inputs desc;
           select 'Outputs by channel' as '';
           select channel, level, count(*) as outputs from outputs group by channel, level;
+          select 'Browser actions' as '';
+          select i.effect as action, count(distinct i.id) as runs,
+            count(distinct case when o.level = 'error' then i.id end) as failed
+          from inputs i left join outputs o on o.input_id = i.id
+          where i.effect like 'browser.%' group by i.effect order by i.effect;
+          select 'Browser failures' as '';
+          select i.effect as action, i.data ->> '$.steps[0].goto' as page, o.data as error
+          from outputs o join inputs i on i.id = o.input_id
+          where o.channel = 'browser' and o.level = 'error'
+            and o.data not like 'command exited with %'
+          order by o.rowid limit 50;
+          select 'Signals' as '';
+          select data ->> '$.key' as signal, data ->> '$.value' as value,
+            data ->> '$.eval.passed' as passed, data ->> '$.error' as error
+          from metadata where type = 'signal' order by signal;
           SQL
+          cat .rngo/COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload eval log
         if: always()
