@@ -1,5 +1,5 @@
 prototype: backfill
-trigger: hz(5, hour)
+trigger: hz(50, hour)
 metadata:
   table: pundit_follows
 generator:

@@ -1,5 +1,5 @@
 prototype: backfill
-trigger: hz(3, hour)
+trigger: hz(30, hour)
 metadata:
   table: takes
 generator:
