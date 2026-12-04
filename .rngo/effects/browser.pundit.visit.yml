@@ -1,8 +1,9 @@
-# Visits every pundit once (cursor: unique); the
+# Visits every pundit once (cursor: unique), at a rate that reaches all of
+# them in the ci scenario (about 50) and skips once none are left. The
 # browser-visited-every-pundit signal checks that none was missed.
 prototype: realtime
 channel: browser
-trigger: hz(3, minute)
+trigger: hz(20, minute)
 generator:
   type: function
   expression: >-

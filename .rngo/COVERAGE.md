@@ -26,7 +26,7 @@ every pundit page was opened (`browser-visited-every-pundit`).
 - **Signing up, signing in, and anything a signed-in user does.** Takeoff has no
   sign-up or sign-in UI yet, and no UI that writes data. Sign-up is covered
   through the API by the `api.auth.sign-up` effect.
-- **Every take page.** CI seeds a few hundred takes, more than a 3-minute run can
+- **Every take page.** CI seeds a few thousand takes, more than a 3-minute run can
   open one by one. Each visit opens a take not yet visited, and the home page
   check confirms every take is listed.
 - **Unknown paths** (such as `/nope`). Takeoff has no catch-all route, so they
