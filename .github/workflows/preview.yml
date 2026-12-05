@@ -104,10 +104,11 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.PREVIEW_BETTER_AUTH_SECRET }}
 
       # Hits the database, so it fails if the Worker points at the wrong branch.
-      # Retries cover the new hostname's DNS and certificate coming up.
+      # Retries cover the new hostname's DNS and certificate coming up, which
+      # has taken over two minutes on a PR's first deploy.
       - name: Smoke test
         run: |
-          curl -sS --fail-with-body --retry 12 --retry-delay 10 --retry-all-errors \
+          curl -sS --fail-with-body --retry 36 --retry-delay 10 --retry-all-errors \
             "https://$PREVIEW_HOST/api/takes" > /dev/null
 
       - name: Comment preview URL
