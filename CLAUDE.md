@@ -173,6 +173,6 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 ## rngo eval
 
-The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, the `api` channel calls the API with curl, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser. `.rngo/COVERAGE.md` lists what the browser effects cover and what they can't reach.
+The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser. `.rngo/COVERAGE.md` lists what the browser effects cover and what they can't reach.
 
 To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo`, `sqlite3` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, starts Lightpanda, runs `rngo eval --scenario ci`, prints the same summary as CI (`scripts/eval-summary.sql`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.

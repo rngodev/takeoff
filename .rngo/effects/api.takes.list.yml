@@ -1,7 +1,0 @@
-prototype: realtime
-trigger: hz(10, minute)
-generator:
-  type: object
-  properties:
-    method: { type: constant, value: GET }
-    path: { type: constant, value: /api/takes }

@@ -25,8 +25,7 @@ the take and pundit samples are big enough (`browser-sampled-takes`,
 ### Not reachable
 
 - **Signing up, signing in, and anything a signed-in user does.** Takeoff has no
-  sign-up or sign-in UI yet, and no UI that writes data. Sign-up is covered
-  through the API by the `api.auth.sign-up` effect.
+  sign-up or sign-in UI yet, and no UI that writes data.
 - **Every take and pundit page.** CI seeds a few thousand takes and about 50
   pundits, more than a 3-minute run should open one by one. Each visit opens one
   not yet visited, so the run opens a sample of distinct pages, and the home page

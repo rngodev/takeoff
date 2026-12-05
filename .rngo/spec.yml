@@ -11,4 +11,4 @@ prototypes:
   realtime:
     start: now
     end: now + minutes(3)
-    channel: api
+    channel: browser
