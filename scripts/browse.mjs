@@ -9,7 +9,7 @@
 //
 //   { "goto": "/takes/abc" }                    open a path
 //   { "see": "h1", "text": "All rookies ..." }  wait for an element (containing text)
-//   { "click": "header nav a", "text": "Takes" } click an element (containing text)
+//   { "click": "tbody a", "text": "Josh" }      click an element (containing text)
 //   { "path": "/" }                             wait for the URL path
 //   { "pathStartsWith": "/takes/" }             wait for a URL path with this prefix
 //   { "count": "tbody tr" }                     print how many elements match

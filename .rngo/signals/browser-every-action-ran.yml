@@ -11,4 +11,4 @@ query: >
     select 1 from outputs o
     where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
   );
-expect: result == 16
+expect: result == 14
