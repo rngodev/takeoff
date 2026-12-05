@@ -1,0 +1,18 @@
+# Each visit takes a pundit that hasn't been visited yet (cursor: unique), so
+# the visits are a sample of distinct pundits. The browser-sampled-pundits
+# signal checks the sample is big enough.
+prototype: realtime
+channel: browser
+trigger: hz(8, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name}
+    ]}
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create
+      cursor: unique

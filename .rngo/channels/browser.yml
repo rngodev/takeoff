@@ -1,0 +1,10 @@
+# Each input is one browser action: a list of steps that scripts/browse.mjs
+# runs in Lightpanda against API_BASE_URL. The action goes in on stdin through
+# a quoted heredoc, so no generated text needs shell quoting.
+format:
+  type: template
+  template: |
+    node scripts/browse.mjs <<'RNGO_ACTION'
+    {{json data}}
+    RNGO_ACTION
+type: exec

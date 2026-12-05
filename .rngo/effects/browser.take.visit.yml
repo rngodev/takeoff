@@ -1,0 +1,18 @@
+# Each visit takes a take that hasn't been visited yet (cursor: unique), so a
+# run opens a sample of distinct take pages. The browser-sampled-takes signal
+# checks the sample is big enough.
+prototype: realtime
+channel: browser
+trigger: hz(12, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+      cursor: unique
