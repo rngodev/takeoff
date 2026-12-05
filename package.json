@@ -16,7 +16,8 @@
     "db:truncate": "node scripts/db-truncate.mjs",
     "wrangler:types": "wrangler types --env-interface CloudflareBindings",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "eval": "scripts/eval-local.sh"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
