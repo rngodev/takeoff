@@ -12,7 +12,7 @@
 # Don't switch it to `pull_request_target`: that would run untrusted PR code
 # with these secrets and a copy of the production database.
 
-name: PR preview
+name: preview
 
 on:
   pull_request:
@@ -119,7 +119,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  simulate:
+  eval:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
@@ -187,7 +187,6 @@ jobs:
         run: |
           sqlite3 -markdown .rngo/evals/last/log.sqlite < scripts/eval-summary.sql \
             > "$GITHUB_STEP_SUMMARY"
-          cat .rngo/COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload eval log
         if: always()
