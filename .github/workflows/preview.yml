@@ -187,7 +187,6 @@ jobs:
         run: |
           sqlite3 -markdown .rngo/evals/last/log.sqlite < scripts/eval-summary.sql \
             > "$GITHUB_STEP_SUMMARY"
-          cat .rngo/COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload eval log
         if: always()
