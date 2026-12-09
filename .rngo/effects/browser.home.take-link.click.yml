@@ -1,0 +1,16 @@
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/'},
+      {'click': 'tbody a[href="/takes/' + take.slug + '"]'},
+      {'path': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

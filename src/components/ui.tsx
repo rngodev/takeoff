@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 export type Resolution = "correct" | "incorrect" | "void";
@@ -44,63 +44,14 @@ export function Logo() {
   );
 }
 
-const navLinks = [
-  { to: "/", label: "Takes" },
-  { to: "/", label: "Pundits" },
-];
-
 export function SiteHeader() {
-  const [mobileOpen, setMobileOpen] = useState(false);
   return (
     <header className="bg-ink">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-14 items-center justify-between">
+        <div className="flex h-14 items-center">
           <Logo />
-          <nav className="hidden sm:flex items-center gap-6">
-            {navLinks.map((l) => (
-              <Link
-                key={l.label}
-                to={l.to}
-                className="font-display text-[17px] font-semibold uppercase tracking-wide text-paper hover:text-runway transition-colors"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          <button
-            className="sm:hidden -mr-2 p-2 text-paper"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-          >
-            <svg
-              className="size-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.5}
-            >
-              <path
-                strokeLinecap="square"
-                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-              />
-            </svg>
-          </button>
         </div>
       </div>
-      {mobileOpen && (
-        <div className="sm:hidden border-t border-ink-muted px-4 py-3 flex flex-col gap-3">
-          {navLinks.map((l) => (
-            <Link
-              key={l.label}
-              to={l.to}
-              className="font-display text-[17px] font-semibold uppercase tracking-wide text-paper"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
-      )}
     </header>
   );
 }

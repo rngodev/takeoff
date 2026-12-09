@@ -1,0 +1,14 @@
+# Every browser action (one effect per page and link in the UI) succeeded at
+# least once. Update the expected count when adding or removing a browser effect.
+type: sql
+query: >
+  select count(distinct i.effect) from inputs i
+  where i.effect like 'browser.%'
+  and exists (
+    select 1 from outputs o where o.input_id = i.id and o.channel = 'browser'
+  )
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result == 14

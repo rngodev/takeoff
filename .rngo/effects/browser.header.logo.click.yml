@@ -1,0 +1,17 @@
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'header a[aria-label="Homepage"]'},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

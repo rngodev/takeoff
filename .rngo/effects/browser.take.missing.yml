@@ -1,0 +1,18 @@
+# The not-found page has no back link, so this leaves through the header logo.
+prototype: realtime
+channel: browser
+trigger: hz(1, minute)
+generator:
+  type: function
+  expression: >-
+    {'allow': [404], 'steps': [
+      {'goto': '/takes/' + slug},
+      {'see': 'p', 'text': 'Take not found.'},
+      {'click': 'header a[aria-label="Homepage"]'},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'}
+    ]}
+  variables:
+    slug:
+      type: string
+      pattern: "missing-[a-z0-9]{8}"

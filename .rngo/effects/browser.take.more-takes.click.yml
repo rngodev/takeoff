@@ -1,0 +1,19 @@
+# "More takes" lists the pundit's other takes. A pundit with only one take has
+# none, which this run's seed data doesn't produce.
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'tbody a[href^="/takes/"]'},
+      {'pathStartsWith': '/takes/'},
+      {'see': 'h1'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

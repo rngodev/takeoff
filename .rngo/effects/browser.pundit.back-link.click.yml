@@ -1,0 +1,17 @@
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name},
+      {'click': 'main a', 'text': 'All takes'},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'}
+    ]}
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create
