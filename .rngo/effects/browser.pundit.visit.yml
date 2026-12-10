@@ -1,9 +1,9 @@
 # Each visit takes a pundit that hasn't been visited yet (cursor: unique), so
 # the visits are a sample of distinct pundits. The browser-sampled-pundits
-# signal checks the sample is big enough.
+# signal checks every visit opened a different pundit.
 prototype: realtime
 channel: browser
-trigger: hz(8, minute)
+limit: 24
 generator:
   type: function
   expression: >-

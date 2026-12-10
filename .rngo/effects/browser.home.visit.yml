@@ -2,7 +2,7 @@
 # the seeded takes by the browser-home-lists-every-take signal.
 prototype: realtime
 channel: browser
-trigger: hz(3, minute)
+limit: 9
 generator:
   type: constant
   value:

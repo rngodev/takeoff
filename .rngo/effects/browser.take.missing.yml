@@ -1,7 +1,7 @@
 # The not-found page has no back link, so this leaves through the header logo.
 prototype: realtime
 channel: browser
-trigger: hz(1, minute)
+limit: 3
 generator:
   type: function
   expression: >-

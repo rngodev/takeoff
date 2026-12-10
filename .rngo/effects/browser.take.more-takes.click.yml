@@ -2,7 +2,7 @@
 # none, which this run's seed data doesn't produce.
 prototype: realtime
 channel: browser
-trigger: hz(2, minute)
+limit: 6
 generator:
   type: function
   expression: >-
