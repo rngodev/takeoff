@@ -1,4 +1,4 @@
-# At least this many distinct pundit pages opened without an error.
+# Exactly this many distinct pundit pages opened without an error.
 type: sql
 query: >
   select count(distinct i.data ->> '$.steps[0].goto') from inputs i
@@ -7,4 +7,4 @@ query: >
     select 1 from outputs o
     where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
   );
-expect: result >= 15
+expect: result == 24

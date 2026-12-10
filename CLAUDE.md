@@ -169,7 +169,7 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
 
-**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it, bump the expected count in `.rngo/signals/browser-every-action-ran.yml`, and update `.rngo/COVERAGE.md`.
+**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), bump the expected count in `.rngo/signals/browser-every-action-ran.yml`, and update `.rngo/COVERAGE.md`.
 
 ## rngo eval
 
