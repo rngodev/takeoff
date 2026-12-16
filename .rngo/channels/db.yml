@@ -3,3 +3,11 @@ split: effect
 command: psql -X -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM '$RNGO_BATCH_FILE' WITH (FORMAT csv)"
 format:
   type: csv
+# Each eval starts from an empty database, as the fixed seed requires. CI resets
+# its Neon branch before deploying instead, and db:truncate refuses a remote host.
+setup:
+  before:
+    - pnpm -s db:truncate
+scenarios:
+  ci:
+    setup: null

@@ -4,9 +4,10 @@
 #   pnpm eval            # extra arguments go to `rngo eval`
 #
 # Starts a fresh Postgres (in Docker, kept in memory) and migrates it, builds
-# the app and serves the production build against that database, starts
-# Lightpanda, runs `rngo eval --scenario ci`, prints the same summary as CI,
-# and stops everything on exit. Your .dev.vars and dev database are untouched.
+# the app and serves the production build against that database, runs
+# `rngo eval --scenario ci` (whose browser channel starts Lightpanda), prints
+# the same summary as CI, and stops everything on exit. Your .dev.vars and dev
+# database are untouched.
 #
 # Needs docker, rngo, lightpanda (`brew install lightpanda-io/browser/lightpanda`)
 # and sqlite3. Set LIGHTPANDA to use a lightpanda binary that isn't on PATH.
@@ -14,8 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-lightpanda=${LIGHTPANDA:-lightpanda}
-for tool in docker rngo "$lightpanda" sqlite3; do
+for tool in docker rngo "${LIGHTPANDA:-lightpanda}" sqlite3; do
   if ! command -v "$tool" > /dev/null; then
     echo "eval: $tool is not installed (see scripts/eval-local.sh)" >&2
     exit 1
@@ -86,14 +86,6 @@ pnpm exec vite preview --host 127.0.0.1 --port "$app_port" --strictPort \
 pids+=($!)
 wait_for "$API_BASE_URL/api/health" "$logs/preview.log"
 
-echo "eval: starting Lightpanda"
-cdp_port=$(free_port)
-export CDP_URL="ws://127.0.0.1:$cdp_port"
-LIGHTPANDA_DISABLE_TELEMETRY=true "$lightpanda" serve --host 127.0.0.1 --port "$cdp_port" \
-  > "$logs/lightpanda.log" 2>&1 &
-pids+=($!)
-wait_for "http://127.0.0.1:$cdp_port/json/version" "$logs/lightpanda.log"
-
 status=0
 touch "$logs/started"
 rngo eval --scenario ci "$@" || status=$?
@@ -102,5 +94,5 @@ rngo eval --scenario ci "$@" || status=$?
 if [[ .rngo/evals/last/log.sqlite -nt "$logs/started" ]]; then
   sqlite3 -box .rngo/evals/last/log.sqlite < scripts/eval-summary.sql
 fi
-echo "eval: logs for the app and Lightpanda are in $logs"
+echo "eval: logs for the app are in $logs"
 exit "$status"
