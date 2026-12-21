@@ -1,4 +1,4 @@
-sink:
+transport:
   type: exec
 # Each input is one browser action: a list of steps that scripts/browse.mjs
 # runs in Lightpanda against API_BASE_URL. The action goes in on stdin through
