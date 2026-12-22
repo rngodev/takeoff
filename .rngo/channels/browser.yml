@@ -11,14 +11,21 @@ format:
     RNGO_ACTION
 # rngo starts Lightpanda for the eval and stops it afterwards. Set LIGHTPANDA to
 # use a binary that isn't on PATH. The app itself must already be running.
-setup:
+hooks:
   lightpanda:
-    type: service
-    command: LIGHTPANDA_DISABLE_TELEMETRY=true exec "${LIGHTPANDA:-lightpanda}" serve --host 127.0.0.1 --port 9222
+    phase: setup
+    run:
+      type: service
+      command: LIGHTPANDA_DISABLE_TELEMETRY=true exec "${LIGHTPANDA:-lightpanda}" serve --host 127.0.0.1 --port 9222
   lightpanda-available:
-    type: wait
-    http: http://127.0.0.1:9222/json/version
+    phase: setup
+    needs: [lightpanda]
+    run:
+      type: wait
+      http: http://127.0.0.1:9222/json/version
   health:
-    type: wait
-    command: curl -fsS -o /dev/null "${API_BASE_URL:-http://localhost:5173}/api/health"
-    timeout: 60s
+    phase: setup
+    run:
+      type: wait
+      command: curl -fsS -o /dev/null "${API_BASE_URL:-http://localhost:5173}/api/health"
+      timeout: 60s

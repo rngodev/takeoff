@@ -6,7 +6,9 @@ format:
   type: csv
 # Each eval starts from an empty database, as the fixed seed requires. The ci
 # scenario skips this.
-setup:
+hooks:
   truncate-db:
-    type: command
-    command: pnpm -s db:truncate
+    phase: setup
+    run:
+      type: command
+      command: pnpm -s db:truncate
