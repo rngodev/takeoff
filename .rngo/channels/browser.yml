@@ -22,10 +22,10 @@ hooks:
     needs: [lightpanda]
     run:
       type: wait
-      http: http://127.0.0.1:9222/json/version
+      command: curl -fsS -o /dev/null http://127.0.0.1:9222/json/version
   health:
     phase: setup
     run:
       type: wait
       command: curl -fsS -o /dev/null "${API_BASE_URL:-http://localhost:5173}/api/health"
-      timeout: 60s
+      timeout: 60
