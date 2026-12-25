@@ -158,22 +158,19 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # A headless browser for the browser channel, serving CDP on port 9222
-      - name: Start Lightpanda
+      # A headless browser for the browser channel; the eval starts and stops it
+      - name: Install Lightpanda
         run: |
           gh release download "$LIGHTPANDA_VERSION" --repo lightpanda-io/browser \
             --pattern lightpanda-x86_64-linux --dir "$RUNNER_TEMP/lightpanda"
           chmod +x "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux"
-          "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux" serve --host 127.0.0.1 --port 9222 \
-            > "$RUNNER_TEMP/lightpanda.log" 2>&1 &
-          curl -sS --fail --retry 10 --retry-delay 1 --retry-all-errors \
-            http://127.0.0.1:9222/json/version
+          echo "LIGHTPANDA=$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
           LIGHTPANDA_VERSION: "1.0.7"
-          LIGHTPANDA_DISABLE_TELEMETRY: "true"
 
-      # Exits non-zero when a signal's expectation fails, which fails the check
+      # Exits non-zero when a signal's expectation fails, which fails the check.
+      # The ci scenario skips the db channel's truncate: the deploy job reset the branch.
       - name: Evaluate
         run: rngo eval --scenario ci
         env:

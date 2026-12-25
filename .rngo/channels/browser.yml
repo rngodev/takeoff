@@ -1,3 +1,5 @@
+transport:
+  type: exec
 # Each input is one browser action: a list of steps that scripts/browse.mjs
 # runs in Lightpanda against API_BASE_URL. The action goes in on stdin through
 # a quoted heredoc, so no generated text needs shell quoting.
@@ -7,4 +9,23 @@ format:
     node scripts/browse.mjs <<'RNGO_ACTION'
     {{json data}}
     RNGO_ACTION
-type: exec
+# rngo starts Lightpanda for the eval and stops it afterwards. Set LIGHTPANDA to
+# use a binary that isn't on PATH. The app itself must already be running.
+hooks:
+  lightpanda:
+    phase: setup
+    run:
+      type: service
+      command: LIGHTPANDA_DISABLE_TELEMETRY=true exec "${LIGHTPANDA:-lightpanda}" serve --host 127.0.0.1 --port 9222
+  lightpanda-available:
+    phase: setup
+    needs: [lightpanda]
+    run:
+      type: wait
+      command: curl -fsS -o /dev/null http://127.0.0.1:9222/json/version
+  health:
+    phase: setup
+    run:
+      type: wait
+      command: curl -fsS -o /dev/null "${API_BASE_URL:-http://localhost:5173}/api/health"
+      timeout: 60
