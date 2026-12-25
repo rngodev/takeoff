@@ -1,8 +1,10 @@
-prototypes:
-  backfill:
-    start: now - days(5)
-channels:
-  db:
-    # CI resets its Neon branch before deploying, and db:truncate refuses a remote host.
-    hooks:
-      truncate-db: null
+type: merge
+value:
+  prototypes:
+    backfill:
+      start: now - days(5)
+  channels:
+    db:
+      # CI resets its Neon branch before deploying, and db:truncate refuses a remote host.
+      hooks:
+        truncate-db: null
