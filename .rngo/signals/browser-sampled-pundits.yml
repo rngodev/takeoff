@@ -1,7 +1,9 @@
 # At least this many distinct pundit pages opened without an error.
 type: sql
 query: >
-  select count(distinct i.data ->> '$.steps[0].goto') from inputs i
+  select count(distinct r.referenced_input_id) from inputs i
+  join input_references r
+    on r.input_id = i.id and r.reference = 'variables.pundit'
   where i.effect = 'browser.pundit.visit'
   and not exists (
     select 1 from outputs o
