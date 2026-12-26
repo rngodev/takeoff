@@ -1,9 +1,9 @@
 # Each visit takes a take that hasn't been visited yet (cursor: unique), so a
 # run opens a sample of distinct take pages. The browser-sampled-takes signal
-# checks the sample is big enough.
+# checks every visit opened a different take.
 prototype: realtime
 channel: browser
-trigger: hz(12, minute)
+limit: 36
 generator:
   type: function
   expression: >-

@@ -1,4 +1,4 @@
-# At least this many distinct take pages opened without an error.
+# Exactly this many distinct take pages opened without an error.
 type: sql
 query: >
   select count(distinct r.referenced_input_id) from inputs i
@@ -9,4 +9,4 @@ query: >
     select 1 from outputs o
     where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
   );
-expect: result >= 25
+expect: result == 36

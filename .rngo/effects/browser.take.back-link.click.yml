@@ -2,7 +2,7 @@
 # link to the take's pundit is it (the pundit chip comes later).
 prototype: realtime
 channel: browser
-trigger: hz(2, minute)
+limit: 6
 generator:
   type: function
   expression: >-
