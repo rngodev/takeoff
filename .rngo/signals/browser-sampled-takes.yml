@@ -1,7 +1,9 @@
 # Exactly this many distinct take pages opened without an error.
 type: sql
 query: >
-  select count(distinct i.data ->> '$.steps[0].goto') from inputs i
+  select count(distinct r.referenced_input_id) from inputs i
+  join input_references r
+    on r.input_id = i.id and r.reference = 'variables.take'
   where i.effect = 'browser.take.visit'
   and not exists (
     select 1 from outputs o

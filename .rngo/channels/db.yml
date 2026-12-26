@@ -1,5 +1,14 @@
-type: batch
-split: effect
-command: psql -X -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM '$RNGO_BATCH_FILE' WITH (FORMAT csv)"
+transport:
+  type: batch
+  split: effect
+  command: psql -X -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM '$RNGO_BATCH_FILE' WITH (FORMAT csv)"
 format:
   type: csv
+# Each eval starts from an empty database, as the fixed seed requires. The ci
+# scenario skips this.
+hooks:
+  truncate-db:
+    phase: setup
+    run:
+      type: command
+      command: pnpm -s db:truncate
