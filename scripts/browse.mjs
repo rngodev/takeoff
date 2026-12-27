@@ -1,6 +1,6 @@
 // Runs one browser action for rngo's `browser` channel.
 //
-// Reads a JSON action from stdin, drives Lightpanda (or any CDP browser at
+// Reads a JSON action from its first argument (or stdin), drives Lightpanda (or any CDP browser at
 // CDP_URL) against API_BASE_URL, and exits non-zero if any step fails, the
 // page throws, logs a console error, or a request fails. rngo records stdout
 // lines as info outputs and stderr lines as error outputs on the input.
@@ -53,7 +53,7 @@
 // `"allow": [404]` on the action ignores responses with those statuses, for
 // pages that are expected to show a not-found state.
 //
-// Example: echo '{"steps":[{"goto":"/"},{"see":"h1"}]}' | node scripts/browse.mjs
+// Example: node scripts/browse.mjs '{"steps":[{"goto":"/"},{"see":"h1"}]}'
 
 import puppeteer from "puppeteer-core";
 
@@ -88,7 +88,7 @@ const cdpUrl = process.env.CDP_URL ?? "ws://127.0.0.1:9222";
 const timeout = Number(process.env.BROWSE_TIMEOUT_MS ?? 15000);
 
 /** @type {Action} */
-const action = JSON.parse(await readStdin());
+const action = JSON.parse(process.argv[2] ?? (await readStdin()));
 const allowed = new Set(action.allow ?? []);
 /** @type {Record<string, unknown>} */
 const saved = {};
