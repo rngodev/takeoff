@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { usePageData, useSignedInAction } from "../lib/actions";
 import {
+  ActionButton,
   Avatar,
   BackLink,
   Meter,
   PageShell,
   StatGrid,
   TakesTable,
+  formatNumber,
   type Resolution,
 } from "../components/ui";
 
@@ -23,8 +25,11 @@ type PunditData = {
       correct: number;
       incorrect: number;
       pending: number;
+      followers: number;
     };
   };
+  /** Whether the signed-in viewer follows this pundit; null when signed out. */
+  viewer: { following: boolean } | null;
   takes: Array<{
     id: string;
     slug: string;
@@ -37,25 +42,11 @@ type PunditData = {
 
 export default function Pundit() {
   const { slug } = useParams<{ slug: string }>();
-  const [data, setData] = useState<PunditData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  useEffect(() => {
-    if (!slug) return;
-    fetch(`/api/pundits/${slug}`)
-      .then((r) => {
-        if (r.status === 404) {
-          setNotFound(true);
-          return null;
-        }
-        return r.json<PunditData>();
-      })
-      .then((d) => {
-        if (d) setData(d);
-      })
-      .finally(() => setLoading(false));
-  }, [slug]);
+  const { data, loading, notFound, reload } = usePageData<PunditData>(
+    slug ? `/api/pundits/${slug}` : null,
+  );
+  const action = useSignedInAction(reload);
+  const following = data?.viewer?.following ?? false;
 
   if (!loading && notFound) {
     return (
@@ -95,6 +86,34 @@ export default function Pundit() {
                   {pundit.description}
                 </p>
               )}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {action.ready && (
+                  <ActionButton
+                    action="follow"
+                    pressed={following}
+                    disabled={action.pending}
+                    onClick={() =>
+                      action.run(
+                        following ? "DELETE" : "PUT",
+                        `/api/pundits/${slug}/follow`,
+                      )
+                    }
+                  >
+                    {following ? "Following" : "Follow"}
+                  </ActionButton>
+                )}
+                <span className="text-meta tabular-nums text-ink-muted">
+                  <span data-stat="followers">
+                    {formatNumber(pundit.stats.followers)}
+                  </span>{" "}
+                  {pundit.stats.followers === 1 ? "follower" : "followers"}
+                </span>
+                {action.error && (
+                  <span role="alert" className="text-meta text-incorrect">
+                    {action.error}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 

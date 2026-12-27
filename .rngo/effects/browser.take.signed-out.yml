@@ -1,0 +1,31 @@
+# A signed-out visitor can't take a position on or boost a take: the buttons
+# send them to sign in, the API refuses, and the take's counts don't change.
+prototype: realtime
+channel: browser
+start: now + minutes(1)
+limit: 4
+generator:
+  type: function
+  expression: >-
+    {'allow': [401], 'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'api': '/api/takes/' + take.slug, 'save': 'before'},
+      {'click': '[data-action=agree]'},
+      {'path': '/sign-in'},
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': '[data-action=boost]'},
+      {'path': '/sign-in'},
+      {'api': '/api/takes/' + take.slug + '/position', 'method': 'PUT', 'body': {'stance': 'agree'}, 'status': 401},
+      {'api': '/api/takes/' + take.slug + '/position', 'method': 'DELETE', 'status': 401},
+      {'api': '/api/takes/' + take.slug + '/boost', 'method': 'PUT', 'status': 401},
+      {'api': '/api/takes/' + take.slug + '/boost', 'method': 'DELETE', 'status': 401},
+      {'api': '/api/takes/' + take.slug, 'save': 'after'},
+      {'expect': '$after.viewer', 'equals': null},
+      {'expect': '$after.take.stats', 'equals': '$before.take.stats'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

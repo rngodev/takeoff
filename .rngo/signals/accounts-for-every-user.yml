@@ -1,0 +1,7 @@
+# Every seeded user got an account with a password, so any of them can sign in.
+# The number of seeded users without one; 0 when every user has an account.
+type: sql
+query: >
+  select (select count(*) from inputs where effect = 'users.create')
+    - (select count(*) from inputs where effect = 'accounts.create');
+expect: result == 0

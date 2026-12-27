@@ -13,7 +13,25 @@
 //   { "path": "/" }                             wait for the URL path
 //   { "pathStartsWith": "/takes/" }             wait for a URL path with this prefix
 //   { "count": "tbody tr" }                     print how many elements match
+//   { "notSee": "[data-signed-in-as]" }         check no element matches (containing text)
+//   { "fill": "input[name=email]", "value": "a@b.co" }  set a form field
+//   { "reload": true }                          reload the page
+//   { "session": {...} }                        act as the user with this session
+//                                               cookie; `null` signs the browser out
+//   { "printSession": {"user": "..."} }         print {"session": cookie, ...fields}
+//                                               as one JSON line
+//   { "api": "/api/takes/abc", "method": "PUT", "body": {...},
+//     "status": 200, "save": "before" }         fetch from the page, with its
+//                                               cookies; check the status, keep the JSON
+//   { "read": "[data-stat=agree]", "save": "ui" }  keep an element's text (a
+//                                               number, when it reads as one)
+//   { "expect": "$after.take.stats.agree", "equals": "$before.take.stats.agree",
+//     "plus": 1 }                               compare two values
 //
+// A value that starts with `$` names something kept by `save`, followed by a
+// path into it. `expect` and `equals` take either kind of value.
+//
+// `"session"` on the action restores a session before the first step.
 // `"allow": [404]` on the action ignores responses with those statuses, for
 // pages that are expected to show a not-found state.
 //
@@ -27,6 +45,7 @@ const timeout = Number(process.env.BROWSE_TIMEOUT_MS ?? 15000);
 
 const action = JSON.parse(await readStdin());
 const allowed = new Set(action.allow ?? []);
+const saved = {};
 const problems = new Set();
 // Closing the page cancels requests still in flight; those aren't failures.
 let finished = false;
@@ -66,6 +85,7 @@ page.on("response", (response) => {
 });
 
 try {
+  if (action.session) await useSession(action.session);
   for (const step of action.steps) {
     await run(step);
   }
@@ -126,6 +146,89 @@ async function run(step) {
   } else if ("count" in step) {
     const count = await page.$$eval(step.count, (elements) => elements.length);
     log(`count ${step.count}: ${count}`);
+  } else if ("notSee" in step) {
+    const present = await page.evaluate(
+      (selector, text) =>
+        [...document.querySelectorAll(selector)].some(
+          (element) => text == null || element.textContent.includes(text),
+        ),
+      step.notSee,
+      step.text ?? null,
+    );
+    if (present) {
+      throw new Error(
+        `not see ${describe(step.notSee, step.text)}: found at ${page.url()}`,
+      );
+    }
+    log(`didn't see ${describe(step.notSee, step.text)}`);
+  } else if ("fill" in step) {
+    const handle = await find(step.fill, null, `fill ${step.fill}`);
+    await handle.evaluate((element, value) => {
+      element.value = value;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    }, String(step.value));
+    log(`filled ${step.fill}`);
+  } else if ("reload" in step) {
+    const response = await page.reload({ waitUntil: "load" });
+    log(`reload: ${response?.status() ?? "no response"}`);
+  } else if ("session" in step) {
+    await useSession(step.session);
+  } else if ("printSession" in step) {
+    const cookie = (await page.cookies()).find((c) =>
+      c.name.endsWith("better-auth.session_token"),
+    );
+    if (!cookie) throw new Error(`print session: no session cookie`);
+    log(
+      JSON.stringify({
+        ...step.printSession,
+        session: { name: cookie.name, value: cookie.value },
+      }),
+    );
+  } else if ("api" in step) {
+    const method = step.method ?? "GET";
+    const result = await page.evaluate(
+      async (path, method, body) => {
+        const response = await fetch(path, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const text = await response.text();
+        return { status: response.status, text };
+      },
+      step.api,
+      method,
+      step.body ?? null,
+    );
+    const expected = step.status ?? 200;
+    if (result.status !== expected) {
+      throw new Error(
+        `${method} ${step.api}: expected ${expected}, got ${result.status} ${result.text}`,
+      );
+    }
+    if (step.save)
+      saved[step.save] = result.text ? JSON.parse(result.text) : null;
+    log(`${method} ${step.api}: ${result.status}`);
+  } else if ("read" in step) {
+    const handle = await find(step.read, null, `read ${step.read}`);
+    const text = (
+      await handle.evaluate((element) => element.textContent)
+    ).trim();
+    const number = Number(text.replaceAll(",", ""));
+    saved[step.save] = text !== "" && !Number.isNaN(number) ? number : text;
+    log(`read ${step.read}: ${text}`);
+  } else if ("expect" in step) {
+    const actual = value(step.expect);
+    const expected =
+      step.plus == null ? value(step.equals) : value(step.equals) + step.plus;
+    const label = `${step.expect} == ${typeof step.equals === "string" ? step.equals : JSON.stringify(step.equals)}${step.plus == null ? "" : ` + ${step.plus}`}`;
+    if (canonical(actual) !== canonical(expected)) {
+      throw new Error(
+        `expect ${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`,
+      );
+    }
+    log(`expect ${label}: ${JSON.stringify(actual)}`);
   } else {
     throw new Error(`unknown step: ${JSON.stringify(step)}`);
   }
@@ -148,6 +251,53 @@ async function find(selector, text, label) {
   } catch {
     throw new Error(`${label}: not found at ${page.url()}`);
   }
+}
+
+// Acts as the user whose session cookie this is, or signs the browser out
+// when it's null. Restoring a session cookie skips signing in again.
+async function useSession(session) {
+  const cookies = await page.cookies();
+  const current = cookies.filter((c) =>
+    c.name.endsWith("better-auth.session_token"),
+  );
+  if (current.length > 0) await page.deleteCookie(...current);
+  if (session) {
+    await page.setCookie({
+      name: session.name,
+      value: session.value,
+      url: baseUrl,
+      path: "/",
+      httpOnly: true,
+      secure: baseUrl.startsWith("https:"),
+      sameSite: "Lax",
+    });
+    log("session restored");
+  } else {
+    log("session cleared");
+  }
+}
+
+// A literal, or something kept by `save` when it starts with `$`, e.g.
+// `$after.take.stats.agree`.
+function value(reference) {
+  if (typeof reference !== "string" || !reference.startsWith("$")) {
+    return reference;
+  }
+  const [name, ...path] = reference.slice(1).split(".");
+  if (!(name in saved)) throw new Error(`nothing saved as ${name}`);
+  return path.reduce((object, key) => object?.[key], saved[name]);
+}
+
+// JSON with object keys sorted, so equal values compare equal whatever order
+// their keys came in.
+function canonical(value) {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : v,
+  );
 }
 
 function describe(selector, text) {

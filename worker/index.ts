@@ -1,14 +1,60 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import * as Sentry from "@sentry/cloudflare";
-import { and, count, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, countDistinct, desc, eq, isNull, ne } from "drizzle-orm";
 import { createAuth } from "./auth";
 import { createDb } from "./db";
-import { takes, pundits, resolutions, positions, boosts } from "../db/schema";
+import {
+  takes,
+  pundits,
+  resolutions,
+  positions,
+  boosts,
+  punditFollows,
+} from "../db/schema";
 
 type Bindings = CloudflareBindings;
 
 const app = new Hono<{ Bindings: Bindings }>();
+
+type Db = ReturnType<typeof createDb>;
+
+// The signed-in user's ID, or null when the request has no valid session.
+async function viewerId(c: { env: Bindings; req: { raw: Request } }) {
+  const session = await createAuth(c.env).api.getSession({
+    headers: c.req.raw.headers,
+  });
+  return session?.user.id ?? null;
+}
+
+function newId() {
+  return crypto.randomUUID().replaceAll("-", "");
+}
+
+async function activeTakeId(db: Db, slug: string) {
+  const [row] = await db
+    .select({ id: takes.id })
+    .from(takes)
+    .innerJoin(pundits, eq(takes.punditId, pundits.id))
+    .where(
+      and(
+        eq(takes.slug, slug),
+        isNull(takes.deletedAt),
+        isNull(pundits.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
+}
+
+async function activePunditId(db: Db, slug: string) {
+  const [row] = await db
+    .select({ id: pundits.id })
+    .from(pundits)
+    .where(and(eq(pundits.slug, slug), isNull(pundits.deletedAt)))
+    .limit(1);
+  return row?.id ?? null;
+}
 
 app.use("/api/*", async (c, next) => {
   const corsMiddleware = cors({
@@ -64,6 +110,7 @@ app.get("/api/takes", async (c) => {
 app.get("/api/pundits/:slug", async (c) => {
   const db = createDb(c.env);
   const slug = c.req.param("slug");
+  const userId = await viewerId(c);
 
   const [pundit] = await db
     .select()
@@ -90,6 +137,31 @@ app.get("/api/pundits/:slug", async (c) => {
     .where(and(eq(takes.punditId, pundit.id), isNull(takes.deletedAt)))
     .orderBy(desc(takes.statedAt));
 
+  const [[followerResult], [following]] = await Promise.all([
+    db
+      .select({ count: countDistinct(punditFollows.userId) })
+      .from(punditFollows)
+      .where(
+        and(
+          eq(punditFollows.punditId, pundit.id),
+          isNull(punditFollows.deletedAt),
+        ),
+      ),
+    userId
+      ? db
+          .select({ id: punditFollows.id })
+          .from(punditFollows)
+          .where(
+            and(
+              eq(punditFollows.punditId, pundit.id),
+              eq(punditFollows.userId, userId),
+              isNull(punditFollows.deletedAt),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+
   const correct = punditTakes.filter(
     (t) => t.resolutionOutcome === "correct",
   ).length;
@@ -110,8 +182,10 @@ app.get("/api/pundits/:slug", async (c) => {
         correct,
         incorrect,
         pending: punditTakes.filter((t) => !t.resolutionOutcome).length,
+        followers: followerResult?.count ?? 0,
       },
     },
+    viewer: userId ? { following: following !== undefined } : null,
     takes: punditTakes,
   });
 });
@@ -119,6 +193,7 @@ app.get("/api/pundits/:slug", async (c) => {
 app.get("/api/takes/:slug", async (c) => {
   const db = createDb(c.env);
   const slug = c.req.param("slug");
+  const userId = await viewerId(c);
 
   const [row] = await db
     .select({
@@ -153,56 +228,89 @@ app.get("/api/takes/:slug", async (c) => {
 
   if (!row) return c.json({ error: "Not found" }, 404);
 
-  const [[agreeResult], [disagreeResult], [boostResult], moreTakes] =
-    await Promise.all([
-      db
-        .select({ count: count() })
-        .from(positions)
-        .where(
-          and(
-            eq(positions.takeId, row.id),
-            eq(positions.stance, "agree"),
-            isNull(positions.deletedAt),
-          ),
+  const [
+    [agreeResult],
+    [disagreeResult],
+    [boostResult],
+    moreTakes,
+    [viewerPosition],
+    [viewerBoost],
+  ] = await Promise.all([
+    db
+      .select({ count: countDistinct(positions.userId) })
+      .from(positions)
+      .where(
+        and(
+          eq(positions.takeId, row.id),
+          eq(positions.stance, "agree"),
+          isNull(positions.deletedAt),
         ),
-      db
-        .select({ count: count() })
-        .from(positions)
-        .where(
-          and(
-            eq(positions.takeId, row.id),
-            eq(positions.stance, "disagree"),
-            isNull(positions.deletedAt),
-          ),
+      ),
+    db
+      .select({ count: countDistinct(positions.userId) })
+      .from(positions)
+      .where(
+        and(
+          eq(positions.takeId, row.id),
+          eq(positions.stance, "disagree"),
+          isNull(positions.deletedAt),
         ),
-      db
-        .select({ count: count() })
-        .from(boosts)
-        .where(and(eq(boosts.takeId, row.id), isNull(boosts.deletedAt))),
-      db
-        .select({
-          id: takes.id,
-          slug: takes.slug,
-          headline: takes.headline,
-          kind: takes.kind,
-          statedAt: takes.statedAt,
-          resolutionOutcome: resolutions.outcome,
-        })
-        .from(takes)
-        .leftJoin(
-          resolutions,
-          and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
-        )
-        .where(
-          and(
-            eq(takes.punditId, row.punditId),
-            isNull(takes.deletedAt),
-            ne(takes.id, row.id),
-          ),
-        )
-        .orderBy(desc(takes.statedAt))
-        .limit(5),
-    ]);
+      ),
+    db
+      .select({ count: countDistinct(boosts.userId) })
+      .from(boosts)
+      .where(and(eq(boosts.takeId, row.id), isNull(boosts.deletedAt))),
+    db
+      .select({
+        id: takes.id,
+        slug: takes.slug,
+        headline: takes.headline,
+        kind: takes.kind,
+        statedAt: takes.statedAt,
+        resolutionOutcome: resolutions.outcome,
+      })
+      .from(takes)
+      .leftJoin(
+        resolutions,
+        and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
+      )
+      .where(
+        and(
+          eq(takes.punditId, row.punditId),
+          isNull(takes.deletedAt),
+          ne(takes.id, row.id),
+        ),
+      )
+      .orderBy(desc(takes.statedAt))
+      .limit(5),
+    userId
+      ? db
+          .select({ stance: positions.stance })
+          .from(positions)
+          .where(
+            and(
+              eq(positions.takeId, row.id),
+              eq(positions.userId, userId),
+              isNull(positions.deletedAt),
+            ),
+          )
+          .orderBy(desc(positions.createdAt))
+          .limit(1)
+      : Promise.resolve([]),
+    userId
+      ? db
+          .select({ id: boosts.id })
+          .from(boosts)
+          .where(
+            and(
+              eq(boosts.takeId, row.id),
+              eq(boosts.userId, userId),
+              isNull(boosts.deletedAt),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
 
   return c.json({
     take: {
@@ -230,8 +338,106 @@ app.get("/api/takes/:slug", async (c) => {
         boosts: boostResult?.count ?? 0,
       },
     },
+    viewer: userId
+      ? {
+          position: viewerPosition?.stance ?? null,
+          boosted: viewerBoost !== undefined,
+        }
+      : null,
     moreTakes,
   });
+});
+
+// Signed-in actions. Each is idempotent: a user holds at most one active
+// position, boost and follow per target, and every write first soft-deletes
+// whatever the user already holds there (the backfill can seed duplicates).
+
+app.on(["PUT", "DELETE"], "/api/takes/:slug/position", async (c) => {
+  const userId = await viewerId(c);
+  if (!userId) return c.json({ error: "Sign in to take a position" }, 401);
+
+  let stance: "agree" | "disagree" | null = null;
+  if (c.req.method === "PUT") {
+    const body = await c.req
+      .json<{ stance?: unknown }>()
+      .catch(() => ({ stance: undefined }));
+    if (body.stance !== "agree" && body.stance !== "disagree") {
+      return c.json({ error: "stance must be agree or disagree" }, 400);
+    }
+    stance = body.stance;
+  }
+
+  const db = createDb(c.env);
+  const takeId = await activeTakeId(db, c.req.param("slug"));
+  if (!takeId) return c.json({ error: "Not found" }, 404);
+
+  await db
+    .update(positions)
+    .set({ deletedAt: new Date() })
+    .where(
+      and(
+        eq(positions.takeId, takeId),
+        eq(positions.userId, userId),
+        isNull(positions.deletedAt),
+      ),
+    );
+  if (stance) {
+    await db.insert(positions).values({ id: newId(), userId, takeId, stance });
+  }
+
+  return c.json({ position: stance });
+});
+
+app.on(["PUT", "DELETE"], "/api/takes/:slug/boost", async (c) => {
+  const userId = await viewerId(c);
+  if (!userId) return c.json({ error: "Sign in to boost a take" }, 401);
+
+  const db = createDb(c.env);
+  const takeId = await activeTakeId(db, c.req.param("slug"));
+  if (!takeId) return c.json({ error: "Not found" }, 404);
+
+  await db
+    .update(boosts)
+    .set({ deletedAt: new Date() })
+    .where(
+      and(
+        eq(boosts.takeId, takeId),
+        eq(boosts.userId, userId),
+        isNull(boosts.deletedAt),
+      ),
+    );
+  const boosted = c.req.method === "PUT";
+  if (boosted) {
+    await db.insert(boosts).values({ id: newId(), userId, takeId });
+  }
+
+  return c.json({ boosted });
+});
+
+app.on(["PUT", "DELETE"], "/api/pundits/:slug/follow", async (c) => {
+  const userId = await viewerId(c);
+  if (!userId) return c.json({ error: "Sign in to follow a pundit" }, 401);
+
+  const db = createDb(c.env);
+  const punditId = await activePunditId(db, c.req.param("slug"));
+  if (!punditId) return c.json({ error: "Not found" }, 404);
+
+  await db
+    .update(punditFollows)
+    .set({ deletedAt: new Date() })
+    .where(
+      and(
+        eq(punditFollows.punditId, punditId),
+        eq(punditFollows.userId, userId),
+        isNull(punditFollows.deletedAt),
+      ),
+    );
+  const following = c.req.method === "PUT";
+  if (following) {
+    await db.insert(punditFollows).values({ id: newId(), userId, punditId });
+  }
+
+  return c.json({ following });
 });
 
 export default Sentry.withSentry(

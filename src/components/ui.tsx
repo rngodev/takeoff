@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { signOut, useSession } from "../lib/auth-client";
 
 export type Resolution = "correct" | "incorrect" | "void";
 
@@ -48,11 +49,79 @@ export function SiteHeader() {
   return (
     <header className="bg-ink">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-14 items-center">
+        <div className="flex h-14 items-center justify-between gap-4">
           <Logo />
+          <AccountNav />
         </div>
       </div>
     </header>
+  );
+}
+
+/** Who's signed in, with a way out; or a way in. */
+function AccountNav() {
+  const { data: session, isPending } = useSession();
+  const location = useLocation();
+  if (isPending) return null;
+
+  const link =
+    "font-display text-label uppercase text-paper underline decoration-transparent decoration-2 underline-offset-4 transition-colors hover:decoration-runway";
+
+  if (!session) {
+    const onAuthPage = ["/sign-in", "/sign-up"].includes(location.pathname);
+    return onAuthPage ? null : (
+      <nav aria-label="Account">
+        <Link
+          to={`/sign-in?next=${encodeURIComponent(location.pathname)}`}
+          className={link}
+        >
+          Sign in
+        </Link>
+      </nav>
+    );
+  }
+
+  return (
+    <nav aria-label="Account" className="flex items-center gap-4">
+      <span data-signed-in-as className="text-meta text-paper">
+        {session.user.name}
+      </span>
+      <button type="button" onClick={() => signOut()} className={link}>
+        Sign out
+      </button>
+    </nav>
+  );
+}
+
+/** A toggle for a signed-in action. Pressed means the viewer holds it. */
+export function ActionButton({
+  action,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  action: string;
+  pressed: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-action={action}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={`rounded-sm border px-3 py-1.5 font-display text-label uppercase transition-colors disabled:opacity-60 ${
+        pressed
+          ? "border-ink bg-ink text-paper"
+          : "border-rule-strong bg-paper-raised text-ink hover:border-ink"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -189,7 +258,13 @@ export function KindTag({ kind }: { kind: string }) {
 export function StatGrid({
   stats,
 }: {
-  stats: Array<{ label: string; value: ReactNode; tone?: "correct" }>;
+  stats: Array<{
+    label: string;
+    value: ReactNode;
+    tone?: "correct";
+    /** Names the number for tests, as `data-stat`. */
+    id?: string;
+  }>;
 }) {
   return (
     <dl className="grid grid-cols-3 rounded-md border border-rule divide-x divide-rule bg-paper-raised">
@@ -199,6 +274,7 @@ export function StatGrid({
             {s.label}
           </dt>
           <dd
+            data-stat={s.id}
             className={`mt-2 font-display text-stat tabular-nums ${s.tone === "correct" ? "text-correct" : "text-ink"}`}
           >
             {s.value}
