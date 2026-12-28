@@ -50,7 +50,7 @@ takeoff/
 
 ## Key Architecture Decisions
 
-**Single flat repo, single Worker.** No monorepo tooling. The Cloudflare Worker serves both the Hono API (`/api/*`) and the React SPA (everything else) via Workers Assets. Configured in `wrangler.toml` with `run_worker_first = ["/api/*"]`.
+**Single flat repo, single Worker.** No monorepo tooling. The Cloudflare Worker serves both the Hono API (`/api/*`) and the React SPA (everything else) via Workers Assets. The Worker runs first for everything but the built files under `/assets/` (`run_worker_first` in `wrangler.toml`). For any other address it checks whether it's a page, and whether the take or pundit it names exists. It then serves the app with a 200, or with a 404 so the app shows its not-found page. Its list of pages, at the end of `worker/index.ts`, must match the routes in `src/App.tsx`.
 
 **Better Auth must be a factory, not a singleton.** `worker/auth.ts` exports `createAuth(env)` called per request. In CF Workers, secrets live on the `env` object passed per request — they are not available at module load time.
 
@@ -169,7 +169,7 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
 
-**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
+**New page or link** — for a new page, add its route to `src/App.tsx` and to the list of pages at the end of `worker/index.ts`, or the server answers it with a 404. Then add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
 
 **New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it, modelled on `browser.take.boost` and `browser.take.unboost`, plus a signed-out one, and add them to `browser-sessions-reused.yml`.
 

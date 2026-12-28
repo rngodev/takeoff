@@ -1,0 +1,30 @@
+# Made-up addresses (at the top level, and below a take's and a pundit's
+# page) are served with a 404 status and show the not-found page, whose link
+# leads home.
+prototype: realtime
+channel: browser
+limit: 4
+generator:
+  type: function
+  expression: >-
+    {'allow': [404], 'steps': [
+      {'goto': '/' + name},
+      {'see': '[data-not-found]', 'text': 'Page not found.'},
+      {'click': 'main a[data-back=home]', 'text': 'Home'},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'},
+      {'goto': '/takes/' + take.slug + '/extra'},
+      {'see': '[data-not-found]', 'text': 'Page not found.'},
+      {'goto': '/pundits/' + pundit.slug + '/extra'},
+      {'see': '[data-not-found]', 'text': 'Page not found.'}
+    ]}
+  variables:
+    name:
+      type: string
+      pattern: "nope-[a-z0-9]{8}"
+    take:
+      type: reference
+      effect: takes.create
+    pundit:
+      type: reference
+      effect: pundits.create

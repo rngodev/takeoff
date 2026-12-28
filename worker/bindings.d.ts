@@ -4,4 +4,5 @@ interface CloudflareBindings {
   BETTER_AUTH_URL: string;
   SENTRY_DSN: string;
   USE_LOCAL_DB?: string;
+  ASSETS: Fetcher;
 }

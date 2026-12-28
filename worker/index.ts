@@ -572,6 +572,55 @@ app.on(["PUT", "DELETE"], "/api/pundits/:slug/follow", async (c) => {
   return c.json({ following });
 });
 
+// Takeoff's pages, as src/App.tsx routes them. Keep the two in step: an
+// address that matches none of these gets the app with a 404 status, and the
+// app shows its not-found page.
+const pages = [
+  /^\/$/,
+  /^\/takes$/,
+  /^\/pundits$/,
+  /^\/sign-in$/,
+  /^\/sign-up$/,
+];
+
+// Every other GET: a page, a file the build put at the root, or not found. A
+// take or pundit page whose take or pundit doesn't exist is not found too.
+app.get("*", async (c) => {
+  const url = new URL(c.req.url);
+  if (url.pathname.startsWith("/api/"))
+    return c.json({ error: "Not found" }, 404);
+
+  // React Router ignores a trailing slash, so `/takes/` is `/takes`.
+  const path = url.pathname.replace(/(.)\/$/, "$1");
+  let found = pages.some((page) => page.test(path));
+  const detail = path.match(/^\/(takes|pundits)\/([^/]+)$/);
+  if (detail) {
+    let slug: string | null = null;
+    try {
+      slug = decodeURIComponent(detail[2]);
+    } catch {
+      // A malformed %-escape names nothing.
+    }
+    if (slug !== null) {
+      const db = createDb(c.env);
+      const id =
+        detail[1] === "takes"
+          ? await activeTakeId(db, slug)
+          : await activePunditId(db, slug);
+      found = id !== null;
+    }
+  } else if (!found) {
+    const asset = await c.env.ASSETS.fetch(c.req.raw);
+    if (asset.status !== 404) return asset;
+  }
+
+  const shell = await c.env.ASSETS.fetch(new URL("/", url));
+  return new Response(shell.body, {
+    status: found ? 200 : 404,
+    headers: shell.headers,
+  });
+});
+
 export default Sentry.withSentry(
   (env: Bindings) => ({
     dsn: env.SENTRY_DSN,
