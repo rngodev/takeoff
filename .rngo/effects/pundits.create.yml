@@ -1,5 +1,5 @@
 prototype: backfill
-trigger: hz(10, day)
+trigger: hz(30, day)
 metadata:
   table: pundits
 generator:

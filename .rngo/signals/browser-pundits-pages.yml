@@ -1,0 +1,13 @@
+# Every run of browser.pundits.pages walked the whole pundit list. Matches the effect's limit.
+type: sql
+query: >
+  select count(*) from inputs i
+  where i.effect = 'browser.pundits.pages'
+  and exists (
+    select 1 from outputs o where o.input_id = i.id and o.channel = 'browser'
+  )
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result == 2

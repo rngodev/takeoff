@@ -1,0 +1,13 @@
+# Every run of browser.pundits.pundit-link.click opened a listed pundit's page, with the record the list showed. Matches the effect's limit.
+type: sql
+query: >
+  select count(*) from inputs i
+  where i.effect = 'browser.pundits.pundit-link.click'
+  and exists (
+    select 1 from outputs o where o.input_id = i.id and o.channel = 'browser'
+  )
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result == 6

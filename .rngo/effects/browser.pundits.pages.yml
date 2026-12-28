@@ -1,0 +1,17 @@
+# Walks every page of the pundit list with the Next link and prints every row
+# (slug, correct, incorrect) in order, for the walk signals to check.
+prototype: realtime
+channel: browser
+limit: 2
+generator:
+  type: constant
+  value:
+    steps:
+      - goto: /pundits
+      - see: h1
+        text: Pundits
+      - notSee: "[data-page-link=prev]"
+      - pages: "[data-pundits-page]"
+        rows: tbody tr[data-pundit]
+        next: "[data-page-link=next]"
+      - see: "[data-page-link=prev]"

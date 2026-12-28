@@ -23,10 +23,22 @@
 //   { "api": "/api/takes/abc", "method": "PUT", "body": {...},
 //     "status": 200, "save": "before" }         fetch from the page, with its
 //                                               cookies; check the status, keep the JSON
+//                                               (a path can be a list of parts,
+//                                               joined, e.g. ["/api/pundits/", "$slug"])
 //   { "read": "[data-stat=agree]", "save": "ui" }  keep an element's text (a
-//                                               number, when it reads as one)
+//                                               number, when it reads as one),
+//                                               or with "attr", that attribute
 //   { "expect": "$after.take.stats.agree", "equals": "$before.take.stats.agree",
 //     "plus": 1 }                               compare two values
+//   { "pages": "[data-pundits-page]", "rows": "tr[data-pundit]",
+//     "next": "[data-page-link=next]" }         walk a paginated list: on each page,
+//                                               collect every row's data-*
+//                                               attributes, then click `next`
+//                                               until it's gone; print
+//                                               {"pages": n, "rows": [...]} as
+//                                               one JSON line. The `pages`
+//                                               element's attributes must
+//                                               change from page to page.
 //
 // A value that starts with `$` names something kept by `save`, followed by a
 // path into it. `expect` and `equals` take either kind of value.
@@ -187,6 +199,9 @@ async function run(step) {
     );
   } else if ("api" in step) {
     const method = step.method ?? "GET";
+    const path = Array.isArray(step.api)
+      ? step.api.map((part) => String(value(part))).join("")
+      : step.api;
     const result = await page.evaluate(
       async (path, method, body) => {
         const response = await fetch(path, {
@@ -197,27 +212,31 @@ async function run(step) {
         const text = await response.text();
         return { status: response.status, text };
       },
-      step.api,
+      path,
       method,
       step.body ?? null,
     );
     const expected = step.status ?? 200;
     if (result.status !== expected) {
       throw new Error(
-        `${method} ${step.api}: expected ${expected}, got ${result.status} ${result.text}`,
+        `${method} ${path}: expected ${expected}, got ${result.status} ${result.text}`,
       );
     }
     if (step.save)
       saved[step.save] = result.text ? JSON.parse(result.text) : null;
-    log(`${method} ${step.api}: ${result.status}`);
+    log(`${method} ${path}: ${result.status}`);
   } else if ("read" in step) {
     const handle = await find(step.read, null, `read ${step.read}`);
     const text = (
-      await handle.evaluate((element) => element.textContent)
+      await handle.evaluate(
+        (element, attr) =>
+          (attr ? element.getAttribute(attr) : element.textContent) ?? "",
+        step.attr ?? null,
+      )
     ).trim();
     const number = Number(text.replaceAll(",", ""));
     saved[step.save] = text !== "" && !Number.isNaN(number) ? number : text;
-    log(`read ${step.read}: ${text}`);
+    log(`read ${step.read}${step.attr ? ` ${step.attr}` : ""}: ${text}`);
   } else if ("expect" in step) {
     const actual = value(step.expect);
     const expected =
@@ -229,6 +248,45 @@ async function run(step) {
       );
     }
     log(`expect ${label}: ${JSON.stringify(actual)}`);
+  } else if ("pages" in step) {
+    const rows = [];
+    let previous = null;
+    for (let pages = 1; ; pages++) {
+      if (pages > 1000) throw new Error(`pages: gave up after 1000 pages`);
+      // Wait for a page element unlike the last page's, so rows from the
+      // previous page aren't read again while the next one loads.
+      const marker = await page
+        .waitForFunction(
+          (selector, previous) => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const marker = element
+              .getAttributeNames()
+              .map((name) => `${name}=${element.getAttribute(name)}`)
+              .join(" ");
+            return marker !== previous ? marker : null;
+          },
+          {},
+          step.pages,
+          previous,
+        )
+        .then((handle) => handle.jsonValue())
+        .catch(() => {
+          throw new Error(`pages: page ${pages} not found at ${page.url()}`);
+        });
+      previous = marker;
+      rows.push(
+        ...(await page.$$eval(step.rows, (elements) =>
+          elements.map((element) => ({ ...element.dataset })),
+        )),
+      );
+      const next = await page.$(step.next);
+      if (!next) {
+        log(JSON.stringify({ pages, rows }));
+        break;
+      }
+      await next.evaluate((element) => element.click());
+    }
   } else {
     throw new Error(`unknown step: ${JSON.stringify(step)}`);
   }
