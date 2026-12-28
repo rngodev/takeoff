@@ -9,7 +9,8 @@ generator:
   expression: >-
     {'steps': [
       {'goto': '/takes/' + take.slug},
-      {'see': 'h1', 'text': take.headline}
+      {'see': 'h1', 'text': take.headline},
+      {'fields': true}
     ]}
   variables:
     take:

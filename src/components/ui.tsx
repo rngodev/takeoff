@@ -312,6 +312,8 @@ export function StatGrid({
     tone?: "correct";
     /** Names the number for tests, as `data-stat`. */
     id?: string;
+    /** Names the number for the eval's page fields, as `data-field`. */
+    field?: string;
   }>;
 }) {
   return (
@@ -323,6 +325,7 @@ export function StatGrid({
           </dt>
           <dd
             data-stat={s.id}
+            data-field={s.field}
             className={`mt-2 font-display text-stat tabular-nums ${s.tone === "correct" ? "text-correct" : "text-ink"}`}
           >
             {s.value}
