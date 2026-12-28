@@ -51,25 +51,57 @@
 
 import puppeteer from "puppeteer-core";
 
+/**
+ * @typedef {{ name: string, value: string }} Session
+ * @typedef {{ goto: string }} GotoStep
+ * @typedef {{ see: string, text?: string }} SeeStep
+ * @typedef {{ click: string, text?: string }} ClickStep
+ * @typedef {{ path: string }} PathStep
+ * @typedef {{ pathStartsWith: string }} PathStartsWithStep
+ * @typedef {{ count: string }} CountStep
+ * @typedef {{ notSee: string, text?: string }} NotSeeStep
+ * @typedef {{ fill: string, value: string | number }} FillStep
+ * @typedef {{ reload: true }} ReloadStep
+ * @typedef {{ session: Session | null }} SessionStep
+ * @typedef {{ printSession: Record<string, unknown> }} PrintSessionStep
+ * @typedef {{ api: string | unknown[], method?: string, body?: unknown,
+ *   status?: number, save?: string }} ApiStep
+ * @typedef {{ read: string, save: string, attr?: string }} ReadStep
+ * @typedef {{ expect: unknown, equals: unknown, plus?: number }} ExpectStep
+ * @typedef {{ pages: string, rows: string, next: string }} PagesStep
+ * @typedef {GotoStep | SeeStep | ClickStep | PathStep | PathStartsWithStep
+ *   | CountStep | NotSeeStep | FillStep | ReloadStep | SessionStep
+ *   | PrintSessionStep | ApiStep | ReadStep | ExpectStep | PagesStep} Step
+ * @typedef {{ steps: Step[], session?: Session, allow?: number[] }} Action
+ */
+
 const baseUrl = process.env.API_BASE_URL ?? "http://localhost:5173";
 const cdpUrl = process.env.CDP_URL ?? "ws://127.0.0.1:9222";
 const timeout = Number(process.env.BROWSE_TIMEOUT_MS ?? 15000);
 
+/** @type {Action} */
 const action = JSON.parse(await readStdin());
 const allowed = new Set(action.allow ?? []);
+/** @type {Record<string, unknown>} */
 const saved = {};
+/** @type {Set<string>} */
 const problems = new Set();
 // Closing the page cancels requests still in flight; those aren't failures.
 let finished = false;
-const report = (problem) => finished || problems.add(problem);
-const log = (line) => console.log(line);
+const report = (/** @type {string} */ problem) =>
+  finished || problems.add(problem);
+const log = (/** @type {string} */ line) => console.log(line);
 
 const browser = await puppeteer.connect({ browserWSEndpoint: cdpUrl });
 const context = await browser.createBrowserContext();
 const page = await context.newPage();
 page.setDefaultTimeout(timeout);
 
-page.on("pageerror", (error) => report(`page error: ${error.message}`));
+page.on("pageerror", (error) =>
+  report(
+    `page error: ${error instanceof Error ? error.message : String(error)}`,
+  ),
+);
 page.on("console", (message) => {
   const allowedStatus = [...allowed].some((status) =>
     message.text().includes(`status of ${status}`),
@@ -102,7 +134,7 @@ try {
     await run(step);
   }
 } catch (error) {
-  problems.add(error.message);
+  problems.add(error instanceof Error ? error.message : String(error));
 }
 
 finished = true;
@@ -115,6 +147,7 @@ if (problems.size > 0) {
   process.exit(1);
 }
 
+/** @param {Step} step */
 async function run(step) {
   if ("goto" in step) {
     const url = new URL(step.goto, baseUrl).toString();
@@ -176,7 +209,7 @@ async function run(step) {
   } else if ("fill" in step) {
     const handle = await find(step.fill, null, `fill ${step.fill}`);
     await handle.evaluate((element, value) => {
-      element.value = value;
+      /** @type {HTMLInputElement} */ (element).value = value;
       element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
     }, String(step.value));
@@ -200,7 +233,9 @@ async function run(step) {
   } else if ("api" in step) {
     const method = step.method ?? "GET";
     const path = Array.isArray(step.api)
-      ? step.api.map((part) => String(value(part))).join("")
+      ? step.api
+          .map((/** @type {unknown} */ part) => String(value(part)))
+          .join("")
       : step.api;
     const result = await page.evaluate(
       async (path, method, body) => {
@@ -239,9 +274,14 @@ async function run(step) {
     log(`read ${step.read}${step.attr ? ` ${step.attr}` : ""}: ${text}`);
   } else if ("expect" in step) {
     const actual = value(step.expect);
-    const expected =
-      step.plus == null ? value(step.equals) : value(step.equals) + step.plus;
     const label = `${step.expect} == ${typeof step.equals === "string" ? step.equals : JSON.stringify(step.equals)}${step.plus == null ? "" : ` + ${step.plus}`}`;
+    const base = value(step.equals);
+    if (step.plus != null && typeof base !== "number") {
+      throw new Error(
+        `expect ${label}: ${JSON.stringify(base)} isn't a number`,
+      );
+    }
+    const expected = step.plus == null ? base : Number(base) + step.plus;
     if (canonical(actual) !== canonical(expected)) {
       throw new Error(
         `expect ${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`,
@@ -249,15 +289,21 @@ async function run(step) {
     }
     log(`expect ${label}: ${JSON.stringify(actual)}`);
   } else if ("pages" in step) {
+    /** @type {Record<string, string | undefined>[]} */
     const rows = [];
+    /** @type {string | null} */
     let previous = null;
     for (let pages = 1; ; pages++) {
       if (pages > 1000) throw new Error(`pages: gave up after 1000 pages`);
       // Wait for a page element unlike the last page's, so rows from the
       // previous page aren't read again while the next one loads.
+      /** @type {string | null} */
       const marker = await page
         .waitForFunction(
-          (selector, previous) => {
+          (
+            /** @type {string} */ selector,
+            /** @type {string | null} */ previous,
+          ) => {
             const element = document.querySelector(selector);
             if (!element) return null;
             const marker = element
@@ -277,7 +323,9 @@ async function run(step) {
       previous = marker;
       rows.push(
         ...(await page.$$eval(step.rows, (elements) =>
-          elements.map((element) => ({ ...element.dataset })),
+          elements.map((element) => ({
+            .../** @type {HTMLElement} */ (element).dataset,
+          })),
         )),
       );
       const next = await page.$(step.next);
@@ -285,7 +333,9 @@ async function run(step) {
         log(JSON.stringify({ pages, rows }));
         break;
       }
-      await next.evaluate((element) => element.click());
+      await next.evaluate((element) =>
+        /** @type {HTMLElement} */ (element).click(),
+      );
     }
   } else {
     throw new Error(`unknown step: ${JSON.stringify(step)}`);
@@ -294,7 +344,15 @@ async function run(step) {
 
 // Waits for the first element matching `selector` whose text contains `text`
 // (or the first match, without `text`), and returns it.
+/**
+ * @param {string} selector
+ * @param {string | null | undefined} text
+ * @param {string} label
+ * @returns {Promise<import("puppeteer-core").ElementHandle<HTMLElement>>}
+ */
 async function find(selector, text, label) {
+  /** @type {import("puppeteer-core").ElementHandle<HTMLElement> | null} */
+  let element;
   try {
     const handle = await page.waitForFunction(
       (selector, text) =>
@@ -305,14 +363,20 @@ async function find(selector, text, label) {
       selector,
       text ?? null,
     );
-    return handle.asElement();
+    element =
+      /** @type {import("puppeteer-core").ElementHandle<HTMLElement> | null} */ (
+        handle.asElement()
+      );
   } catch {
     throw new Error(`${label}: not found at ${page.url()}`);
   }
+  if (!element) throw new Error(`${label}: not an element at ${page.url()}`);
+  return element;
 }
 
 // Acts as the user whose session cookie this is, or signs the browser out
 // when it's null. Restoring a session cookie skips signing in again.
+/** @param {Session | null} session */
 async function useSession(session) {
   const cookies = await page.cookies();
   const current = cookies.filter((c) =>
@@ -337,17 +401,28 @@ async function useSession(session) {
 
 // A literal, or something kept by `save` when it starts with `$`, e.g.
 // `$after.take.stats.agree`.
+/**
+ * @param {unknown} reference
+ * @returns {unknown}
+ */
 function value(reference) {
   if (typeof reference !== "string" || !reference.startsWith("$")) {
     return reference;
   }
   const [name, ...path] = reference.slice(1).split(".");
   if (!(name in saved)) throw new Error(`nothing saved as ${name}`);
-  return path.reduce((object, key) => object?.[key], saved[name]);
+  return path.reduce(
+    (/** @type {unknown} */ object, key) =>
+      object != null && typeof object === "object"
+        ? /** @type {Record<string, unknown>} */ (object)[key]
+        : undefined,
+    saved[name],
+  );
 }
 
 // JSON with object keys sorted, so equal values compare equal whatever order
 // their keys came in.
+/** @param {unknown} value */
 function canonical(value) {
   return JSON.stringify(value, (_, v) =>
     v && typeof v === "object" && !Array.isArray(v)
@@ -358,6 +433,10 @@ function canonical(value) {
   );
 }
 
+/**
+ * @param {string} selector
+ * @param {string | null | undefined} text
+ */
 function describe(selector, text) {
   return text == null ? selector : `${selector} "${text}"`;
 }

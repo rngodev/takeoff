@@ -26,7 +26,7 @@ export default function Home() {
 
   useEffect(() => {
     fetch("/api/takes")
-      .then((r) => r.json<{ takes: Take[] }>())
+      .then((r) => r.json() as Promise<{ takes: Take[] }>)
       .then((data) => setTakes(data.takes))
       .finally(() => setLoading(false));
   }, []);
