@@ -149,16 +149,20 @@ export function ActionButton({
   );
 }
 
+/** A link back up the site. `back` names it for tests, as `data-back`. */
 export function BackLink({
   to,
+  back,
   children,
 }: {
   to: string;
+  back: string;
   children: ReactNode;
 }) {
   return (
     <Link
       to={to}
+      data-back={back}
       className="inline-flex items-center gap-1 text-meta text-ink-muted hover:text-ink transition-colors"
     >
       <svg
@@ -172,6 +176,26 @@ export function BackLink({
       </svg>
       {children}
     </Link>
+  );
+}
+
+/** A page for something that doesn't exist, with the way back up the site. */
+export function NotFound({
+  message,
+  back,
+}: {
+  message: string;
+  back: { to: string; label: string; id: string };
+}) {
+  return (
+    <PageShell>
+      <BackLink to={back.to} back={back.id}>
+        {back.label}
+      </BackLink>
+      <p data-not-found className="mt-8 text-body text-ink-muted">
+        {message}
+      </p>
+    </PageShell>
   );
 }
 

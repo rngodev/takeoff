@@ -4,6 +4,7 @@ import {
   ActionButton,
   Avatar,
   BackLink,
+  NotFound,
   Meter,
   PageShell,
   StatGrid,
@@ -40,6 +41,8 @@ type PunditData = {
   }>;
 };
 
+const allPundits = { to: "/pundits", label: "All pundits", id: "pundits" };
+
 export default function Pundit() {
   const { slug } = useParams<{ slug: string }>();
   const { data, loading, notFound, reload } = usePageData<PunditData>(
@@ -49,11 +52,7 @@ export default function Pundit() {
   const following = data?.viewer?.following ?? false;
 
   if (!loading && notFound) {
-    return (
-      <PageShell>
-        <p className="text-body text-ink-muted">Pundit not found.</p>
-      </PageShell>
-    );
+    return <NotFound message="Pundit not found." back={allPundits} />;
   }
 
   const pundit = data?.pundit;
@@ -65,7 +64,9 @@ export default function Pundit() {
 
   return (
     <PageShell>
-      <BackLink to="/">All takes</BackLink>
+      <BackLink to={allPundits.to} back={allPundits.id}>
+        {allPundits.label}
+      </BackLink>
 
       {loading ? (
         <div className="mt-8 text-meta text-ink-muted">Loading…</div>

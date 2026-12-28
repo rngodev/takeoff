@@ -1,4 +1,5 @@
-# The not-found page has no back link, so this leaves through the header logo.
+# A missing pundit shows the not-found page, whose back link leads to the
+# list of pundits.
 prototype: realtime
 channel: browser
 limit: 3
@@ -7,10 +8,11 @@ generator:
   expression: >-
     {'allow': [404], 'steps': [
       {'goto': '/pundits/' + slug},
-      {'see': 'p', 'text': 'Pundit not found.'},
-      {'click': 'header a[aria-label="Homepage"]'},
-      {'path': '/'},
-      {'see': 'h1', 'text': 'accountability'}
+      {'see': '[data-not-found]', 'text': 'Pundit not found.'},
+      {'click': 'main a[data-back=pundits]', 'text': 'All pundits'},
+      {'path': '/pundits'},
+      {'see': 'h1', 'text': 'Pundits'},
+      {'see': '[data-pundits-page="1"]'}
     ]}
   variables:
     slug:
