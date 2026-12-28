@@ -3,6 +3,7 @@ import { usePageData, useSignedInAction } from "../lib/actions";
 import {
   ActionButton,
   BackLink,
+  NotFound,
   KindTag,
   Meter,
   PageShell,
@@ -62,6 +63,8 @@ type TakeData = {
   moreTakes: RelatedTake[];
 };
 
+const allTakes = { to: "/takes", label: "All takes", id: "takes" };
+
 export default function Take() {
   const { slug } = useParams<{ slug: string }>();
   const { data, loading, notFound, reload } = usePageData<TakeData>(
@@ -78,11 +81,7 @@ export default function Take() {
     action.run(viewer?.boosted ? "DELETE" : "PUT", `/api/takes/${slug}/boost`);
 
   if (!loading && notFound) {
-    return (
-      <PageShell>
-        <p className="text-body text-ink-muted">Take not found.</p>
-      </PageShell>
-    );
+    return <NotFound message="Take not found." back={allTakes} />;
   }
 
   const take = data?.take;
@@ -93,13 +92,16 @@ export default function Take() {
 
   return (
     <PageShell>
-      {take ? (
-        <BackLink to={`/pundits/${take.pundit.slug}`}>
-          {take.pundit.name}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <BackLink to={allTakes.to} back={allTakes.id}>
+          {allTakes.label}
         </BackLink>
-      ) : (
-        <BackLink to="/">All takes</BackLink>
-      )}
+        {take && (
+          <BackLink to={`/pundits/${take.pundit.slug}`} back="pundit">
+            {take.pundit.name}
+          </BackLink>
+        )}
+      </div>
 
       {loading ? (
         <div className="mt-8 text-meta text-ink-muted">Loading…</div>

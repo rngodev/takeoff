@@ -1,3 +1,4 @@
+# A pundit page's back link leads to the list of pundits.
 prototype: realtime
 channel: browser
 limit: 6
@@ -7,9 +8,9 @@ generator:
     {'steps': [
       {'goto': '/pundits/' + pundit.slug},
       {'see': 'h1', 'text': pundit.name},
-      {'click': 'main a', 'text': 'All takes'},
-      {'path': '/'},
-      {'see': 'h1', 'text': 'accountability'}
+      {'click': 'main a[data-back=pundits]', 'text': 'All pundits'},
+      {'path': '/pundits'},
+      {'see': 'h1', 'text': 'Pundits'}
     ]}
   variables:
     pundit:

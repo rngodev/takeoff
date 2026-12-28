@@ -1,5 +1,4 @@
-# The back link is the first link on the page after the header's, so the first
-# link to the take's pundit is it (the pundit chip comes later).
+# A take page's back link to its pundit leads to the pundit's page.
 prototype: realtime
 channel: browser
 limit: 6
@@ -9,7 +8,7 @@ generator:
     {'steps': [
       {'goto': '/takes/' + take.slug},
       {'see': 'h1', 'text': take.headline},
-      {'click': 'main a[href^="/pundits/"]'},
+      {'click': 'main a[data-back=pundit]'},
       {'pathStartsWith': '/pundits/'},
       {'see': 'h1'}
     ]}
