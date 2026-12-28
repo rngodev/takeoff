@@ -91,9 +91,19 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
 
 app.get("/api/health", (c) => c.json({ status: "ok" }));
 
+const TAKES_PER_PAGE = 50;
+
+// Takes, newest first. With `page`, 50 a page (ties broken by id, so every
+// take lands on exactly one page) plus the page count. Without it, every take:
+// the home page still loads them all until RNGO-242.
 app.get("/api/takes", async (c) => {
+  const pageParam = c.req.query("page");
+  if (pageParam !== undefined && !/^[1-9][0-9]{0,8}$/.test(pageParam)) {
+    return c.json({ error: "page must be a positive whole number" }, 400);
+  }
   const db = createDb(c.env);
-  const rows = await db
+  const active = and(isNull(takes.deletedAt), isNull(pundits.deletedAt));
+  const query = db
     .select({
       id: takes.id,
       slug: takes.slug,
@@ -112,10 +122,29 @@ app.get("/api/takes", async (c) => {
       resolutions,
       and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
     )
-    .where(and(isNull(takes.deletedAt), isNull(pundits.deletedAt)))
-    .orderBy(desc(takes.statedAt));
+    .where(active)
+    .orderBy(desc(takes.statedAt), desc(takes.id));
 
-  return c.json({ takes: rows });
+  if (pageParam === undefined) {
+    return c.json({ takes: await query });
+  }
+
+  const page = Number(pageParam);
+  const [rows, [totalRow]] = await Promise.all([
+    query.limit(TAKES_PER_PAGE).offset((page - 1) * TAKES_PER_PAGE),
+    db
+      .select({ total: count() })
+      .from(takes)
+      .innerJoin(pundits, eq(takes.punditId, pundits.id))
+      .where(active),
+  ]);
+  const total = totalRow?.total ?? 0;
+  return c.json({
+    takes: rows,
+    page,
+    pageCount: Math.max(1, Math.ceil(total / TAKES_PER_PAGE)),
+    total,
+  });
 });
 
 const PUNDITS_PER_PAGE = 50;

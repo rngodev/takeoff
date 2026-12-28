@@ -1,0 +1,22 @@
+# The header's Takes link, from a pundit page, opens the first page of the
+# list of every take.
+prototype: realtime
+channel: browser
+limit: 6
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name},
+      {'click': 'header a[href="/takes"]', 'text': 'Takes'},
+      {'path': '/takes'},
+      {'see': 'h1', 'text': 'Takes'},
+      {'see': '[data-takes-page="1"]', 'text': 'Page 1 of'},
+      {'see': 'header a[href="/takes"][aria-current=page]'},
+      {'count': 'tbody tr[data-take]'}
+    ]}
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create
