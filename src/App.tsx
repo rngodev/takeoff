@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router";
+import { SignIn, SignUp } from "./pages/Auth";
 import Home from "./pages/Home";
 import Pundit from "./pages/Pundit";
 import Take from "./pages/Take";
@@ -10,6 +11,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/pundits/:slug" element={<Pundit />} />
         <Route path="/takes/:slug" element={<Take />} />
+        <Route path="/sign-in" element={<SignIn />} />
+        <Route path="/sign-up" element={<SignUp />} />
       </Routes>
     </BrowserRouter>
   );

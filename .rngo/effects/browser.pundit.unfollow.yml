@@ -1,0 +1,52 @@
+# A user who follows a pundit unfollows them.
+prototype: realtime
+channel: browser
+start: now + minutes(1)
+limit: 4
+generator:
+  type: function
+  expression: >-
+    {'session': sign_in.output.session, 'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name},
+      {'api': '/api/pundits/' + pundit.slug + '/follow', 'method': 'PUT'},
+      {'reload': true},
+      {'see': '[data-action=follow][aria-pressed=true]'},
+      {'api': '/api/pundits/' + pundit.slug, 'save': 'before'},
+      {'click': '[data-action=follow]'},
+      {'see': '[data-action=follow][aria-pressed=false]', 'text': 'Follow'},
+      {'api': '/api/pundits/' + pundit.slug, 'save': 'after'},
+      {'expect': '$after.viewer.following', 'equals': false},
+      {'expect': '$after.pundit.stats.followers', 'equals': '$before.pundit.stats.followers', 'plus': -1},
+      {'read': '[data-stat=followers]', 'save': 'ui'},
+      {'expect': '$ui', 'equals': '$after.pundit.stats.followers'},
+      {'reload': true},
+      {'see': '[data-action=follow][aria-pressed=false]'},
+      {'session': null},
+      {'reload': true},
+      {'see': 'h1', 'text': pundit.name},
+      {'see': '[data-action=follow][aria-pressed=false]'},
+      {'api': '/api/pundits/' + pundit.slug, 'save': 'signed_out'},
+      {'expect': '$signed_out.viewer', 'equals': null},
+      {'expect': '$signed_out.pundit.stats.followers', 'equals': '$after.pundit.stats.followers'},
+      {'session': other.output.session},
+      {'reload': true},
+      {'see': 'h1', 'text': pundit.name},
+      {'see': '[data-action=follow][aria-pressed=false]'},
+      {'api': '/api/pundits/' + pundit.slug, 'save': 'other'},
+      {'expect': '$other.viewer.following', 'equals': false}
+    ]}
+  variables:
+    sign_in:
+      type: reference
+      effect: browser.auth.sign-in
+      output:
+        parse: json
+    other:
+      type: reference
+      effect: browser.auth.sign-up
+      output:
+        parse: json
+    pundit:
+      type: reference
+      effect: pundits.create

@@ -169,11 +169,21 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
 
-**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), bump the expected count in `.rngo/signals/browser-every-action-ran.yml`, and update `.rngo/COVERAGE.md`.
+**New page or link** — add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
+
+**New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it, modelled on `browser.take.boost` and `browser.take.unboost`, plus a signed-out one, and add them to `browser-sessions-reused.yml`.
 
 ## rngo eval
 
-The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser. `.rngo/COVERAGE.md` lists what the browser effects cover and what they can't reach.
+The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser.
+
+Signed-in behaviour works like this:
+
+- `accounts.create` gives every seeded user the fake password `takeoff-password` (stored as a Better Auth hash).
+- `browser.auth.sign-in` signs in as seeded users and prints each session as a JSON line. The signed-in actions (`browser.take.*`, `browser.pundit.*`) reuse those sessions through `output` references instead of signing in again.
+- Each action puts the user in a known state through the API, acts in the UI, then checks the UI, the API, a reload, and what a signed-out visitor and another user (one from `browser.auth.sign-up`) see.
+- `browser.auth.sign-out` signs in on its own, because signing out ends the session for every action holding it.
+- The steps `scripts/browse.mjs` understands are listed at the top of the script.
 
 The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`. The `ci` scenario (`.rngo/scenarios/ci.yml`) shortens the backfill and removes the `truncate-db` hook, since CI resets its Neon branch before deploying. These need an rngo whose channels have a `transport` and `hooks`, and whose spec has top-level scenarios.
 

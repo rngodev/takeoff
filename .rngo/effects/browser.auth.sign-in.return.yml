@@ -1,0 +1,29 @@
+# A signed-out visitor who tries to boost a take is asked to sign in, and comes
+# back to the take signed in, where they can boost it.
+prototype: realtime
+channel: browser
+start: now + minutes(1)
+limit: 4
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': '[data-action=boost]'},
+      {'path': '/sign-in'},
+      {'fill': 'input[name=email]', 'value': user.email},
+      {'fill': 'input[name=password]', 'value': 'takeoff-password'},
+      {'click': 'form button[type=submit]'},
+      {'path': '/takes/' + take.slug},
+      {'see': '[data-signed-in-as]', 'text': user.name},
+      {'see': 'h1', 'text': take.headline},
+      {'see': '[data-action=boost]'}
+    ]}
+  variables:
+    user:
+      type: reference
+      effect: users.create
+    take:
+      type: reference
+      effect: takes.create

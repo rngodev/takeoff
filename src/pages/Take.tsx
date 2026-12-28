@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { usePageData, useSignedInAction } from "../lib/actions";
 import {
+  ActionButton,
   BackLink,
   KindTag,
   Meter,
@@ -53,30 +54,28 @@ type TakeData = {
       boosts: number;
     };
   };
+  /** The signed-in viewer's own position and boost; null when signed out. */
+  viewer: {
+    position: "agree" | "disagree" | null;
+    boosted: boolean;
+  } | null;
   moreTakes: RelatedTake[];
 };
 
 export default function Take() {
   const { slug } = useParams<{ slug: string }>();
-  const [data, setData] = useState<TakeData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const { data, loading, notFound, reload } = usePageData<TakeData>(
+    slug ? `/api/takes/${slug}` : null,
+  );
+  const action = useSignedInAction(reload);
+  const viewer = data?.viewer ?? null;
 
-  useEffect(() => {
-    if (!slug) return;
-    fetch(`/api/takes/${slug}`)
-      .then((r) => {
-        if (r.status === 404) {
-          setNotFound(true);
-          return null;
-        }
-        return r.json<TakeData>();
-      })
-      .then((d) => {
-        if (d) setData(d);
-      })
-      .finally(() => setLoading(false));
-  }, [slug]);
+  const setPosition = (stance: "agree" | "disagree") =>
+    viewer?.position === stance
+      ? action.run("DELETE", `/api/takes/${slug}/position`)
+      : action.run("PUT", `/api/takes/${slug}/position`, { stance });
+  const setBoost = () =>
+    action.run(viewer?.boosted ? "DELETE" : "PUT", `/api/takes/${slug}/boost`);
 
   if (!loading && notFound) {
     return (
@@ -158,15 +157,58 @@ export default function Take() {
           <div className="mt-8">
             <StatGrid
               stats={[
-                { label: "Agreed", value: formatNumber(take.stats.agree) },
+                {
+                  label: "Agreed",
+                  value: formatNumber(take.stats.agree),
+                  id: "agree",
+                },
                 {
                   label: "Disagreed",
                   value: formatNumber(take.stats.disagree),
+                  id: "disagree",
                 },
-                { label: "Boosted", value: formatNumber(take.stats.boosts) },
+                {
+                  label: "Boosted",
+                  value: formatNumber(take.stats.boosts),
+                  id: "boosts",
+                },
               ]}
             />
           </div>
+
+          {action.ready && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <ActionButton
+                action="agree"
+                pressed={viewer?.position === "agree"}
+                disabled={action.pending}
+                onClick={() => setPosition("agree")}
+              >
+                Agree
+              </ActionButton>
+              <ActionButton
+                action="disagree"
+                pressed={viewer?.position === "disagree"}
+                disabled={action.pending}
+                onClick={() => setPosition("disagree")}
+              >
+                Disagree
+              </ActionButton>
+              <ActionButton
+                action="boost"
+                pressed={viewer?.boosted ?? false}
+                disabled={action.pending}
+                onClick={setBoost}
+              >
+                {viewer?.boosted ? "Boosted" : "Boost"}
+              </ActionButton>
+              {action.error && (
+                <span role="alert" className="text-meta text-incorrect">
+                  {action.error}
+                </span>
+              )}
+            </div>
+          )}
 
           {total > 0 && (
             <div className="mt-3">

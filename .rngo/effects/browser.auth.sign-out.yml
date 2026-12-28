@@ -1,0 +1,29 @@
+# Signing out shows the visitor as signed out, and they stay signed out after a
+# reload. Signs in on its own rather than reusing a session, since signing out
+# ends the session for everyone holding it.
+prototype: realtime
+channel: browser
+start: now + minutes(1)
+limit: 4
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/sign-in'},
+      {'fill': 'input[name=email]', 'value': user.email},
+      {'fill': 'input[name=password]', 'value': 'takeoff-password'},
+      {'click': 'form button[type=submit]'},
+      {'see': '[data-signed-in-as]', 'text': user.name},
+      {'click': 'header button', 'text': 'Sign out'},
+      {'see': 'header a', 'text': 'Sign in'},
+      {'notSee': '[data-signed-in-as]'},
+      {'reload': true},
+      {'see': 'header a', 'text': 'Sign in'},
+      {'notSee': '[data-signed-in-as]'},
+      {'api': '/api/auth/get-session', 'save': 'me'},
+      {'expect': '$me', 'equals': null}
+    ]}
+  variables:
+    user:
+      type: reference
+      effect: users.create

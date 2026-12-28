@@ -1,0 +1,36 @@
+# Signs up a new user and prints the session. The account is kept on the input
+# so browser.auth.sign-in.new-user can sign in with it later, and the session
+# is reused by the signed-in actions as a second user who holds nothing.
+prototype: realtime
+channel: browser
+end: now + seconds(50)
+limit: 8
+generator:
+  type: function
+  expression: >-
+    {'account': {'name': name, 'email': email, 'password': password},
+     'steps': [
+      {'goto': '/'},
+      {'click': 'header a', 'text': 'Sign in'},
+      {'pathStartsWith': '/sign-in'},
+      {'click': 'main a', 'text': 'Sign up'},
+      {'path': '/sign-up'},
+      {'fill': 'input[name=name]', 'value': name},
+      {'fill': 'input[name=email]', 'value': email},
+      {'fill': 'input[name=password]', 'value': password},
+      {'click': 'form button[type=submit]'},
+      {'see': '[data-signed-in-as]', 'text': name},
+      {'path': '/'},
+      {'api': '/api/auth/get-session', 'save': 'me'},
+      {'expect': '$me.user.email', 'equals': email},
+      {'printSession': {'email': email}}
+    ]}
+  variables:
+    name:
+      type: person-name
+    email:
+      type: string
+      pattern: "signup-[a-z0-9]{12}@example\\.com"
+    password:
+      type: string
+      pattern: "[A-Za-z0-9]{12,20}"
