@@ -62,13 +62,16 @@ takeoff/
 
 ## TypeScript Setup
 
-Three tsconfig targets using project references:
+Four tsconfig targets, referenced from the root `tsconfig.json`:
 
-| Config                 | Covers                                | Key types                   |
-| ---------------------- | ------------------------------------- | --------------------------- |
-| `tsconfig.app.json`    | `src/`                                | `vite/client`, DOM          |
-| `tsconfig.worker.json` | `worker/`, `db/`                      | `@cloudflare/workers-types` |
-| `tsconfig.node.json`   | `vite.config.ts`, `drizzle.config.ts` | Node                        |
+| Config                  | Covers                                                                 | Key types                   |
+| ----------------------- | ---------------------------------------------------------------------- | --------------------------- |
+| `tsconfig.app.json`     | `src/`                                                                 | `vite/client`, DOM          |
+| `tsconfig.worker.json`  | `worker/`, `db/`                                                       | `@cloudflare/workers-types` |
+| `tsconfig.node.json`    | `vite.config.ts`, `drizzle.config.ts`, `better-auth.config.ts`         | Node                        |
+| `tsconfig.scripts.json` | `scripts/*.mjs` (JavaScript, checked with `checkJs`, typed with JSDoc) | Node                        |
+
+The others extend `tsconfig.node.json`, which sets `skipLibCheck`: packages' own type files aren't checked, only Takeoff's code.
 
 `CloudflareBindings` is declared in `worker/bindings.d.ts` and merges with the generated `worker-configuration.d.ts`. Re-run `pnpm wrangler:types` after changing `wrangler.toml`.
 
@@ -77,7 +80,7 @@ Three tsconfig targets using project references:
 ```bash
 pnpm dev              # start dev server (reads .dev.vars for secrets)
 pnpm build            # production build
-pnpm typecheck        # tsc across all tsconfigs
+pnpm typecheck        # type-check app, worker, db, configs and scripts (tsc -b)
 pnpm format           # format the codebase with Prettier
 pnpm format:check     # verify formatting (what CI runs)
 pnpm wrangler:types   # regenerate worker-configuration.d.ts
@@ -151,9 +154,9 @@ Full brand book: `DESIGN.md`. Summary for writing UI:
 - `runway` yellow is a highlighter: a fill under `ink` text or an accent on the `ink` header. Never text on paper.
 - After changing tokens, update `DESIGN.md` and re-sync the Takeoff design system artifact.
 
-## Formatting
+## Before Committing
 
-The codebase is formatted with Prettier (default config, ignores in `.prettierignore`). **Always run `pnpm format` before committing.** The `Format` GitHub Action runs `pnpm format:check` on every PR and fails if any file is unformatted.
+The codebase is formatted with Prettier (default config, ignores in `.prettierignore`). **Always run `pnpm format` and `pnpm typecheck` before committing.** The `format` GitHub Action runs `pnpm format:check` on every PR and fails if any file is unformatted; the `typecheck` action runs `pnpm typecheck` and fails on any type or syntax error.
 
 ## Adding Features
 

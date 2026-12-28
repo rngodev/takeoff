@@ -24,7 +24,7 @@ export function usePageData<T>(path: string | null) {
           if (current) setNotFound(true);
           return null;
         }
-        return r.json<T>();
+        return r.json() as Promise<T>;
       })
       .then((d) => {
         if (current && d) setData(d);
