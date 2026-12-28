@@ -9,7 +9,8 @@ generator:
   expression: >-
     {'steps': [
       {'goto': '/pundits/' + pundit.slug},
-      {'see': 'h1', 'text': pundit.name}
+      {'see': 'h1', 'text': pundit.name},
+      {'fields': true}
     ]}
   variables:
     pundit:

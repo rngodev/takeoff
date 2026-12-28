@@ -79,11 +79,17 @@ export default function Pundit() {
               className="size-16 shrink-0 sm:size-20"
             />
             <div>
-              <h1 className="font-display text-headline text-ink text-balance">
+              <h1
+                className="font-display text-headline text-ink text-balance"
+                data-field="name"
+              >
                 {pundit.name}
               </h1>
               {pundit.description && (
-                <p className="mt-2 max-w-[52ch] text-body text-ink-muted text-pretty">
+                <p
+                  className="mt-2 max-w-[52ch] text-body text-ink-muted text-pretty"
+                  data-field="description"
+                >
                   {pundit.description}
                 </p>
               )}
@@ -121,11 +127,16 @@ export default function Pundit() {
           <div className="mt-8">
             <StatGrid
               stats={[
-                { label: "Takes tracked", value: pundit.stats.takes },
+                {
+                  label: "Takes tracked",
+                  value: pundit.stats.takes,
+                  field: "takes",
+                },
                 {
                   label: "Verified correct",
                   value: pundit.stats.correct,
                   tone: "correct",
+                  field: "correct",
                 },
                 {
                   label: "Accuracy",
@@ -136,7 +147,11 @@ export default function Pundit() {
           </div>
 
           {accuracyPct !== null && (
-            <div className="mt-3">
+            <div
+              className="mt-3"
+              data-field="resolved"
+              data-value={`${correct}/${resolved}`}
+            >
               <Meter pct={accuracyPct} tone="correct">
                 {correct} of {resolved} resolved takes
               </Meter>

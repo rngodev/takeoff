@@ -39,6 +39,12 @@
 //                                               one JSON line. The `pages`
 //                                               element's attributes must
 //                                               change from page to page.
+//   { "fields": true }                          print what the page shows as
+//                                               {"path": ..., "fields": {...}}, one
+//                                               JSON line: each [data-field]
+//                                               element's data-value, or its text.
+//                                               A field the page doesn't show is
+//                                               left out.
 //
 // A value that starts with `$` names something kept by `save`, followed by a
 // path into it. `expect` and `equals` take either kind of value.
@@ -69,9 +75,11 @@ import puppeteer from "puppeteer-core";
  * @typedef {{ read: string, save: string, attr?: string }} ReadStep
  * @typedef {{ expect: unknown, equals: unknown, plus?: number }} ExpectStep
  * @typedef {{ pages: string, rows: string, next: string }} PagesStep
+ * @typedef {{ fields: true }} FieldsStep
  * @typedef {GotoStep | SeeStep | ClickStep | PathStep | PathStartsWithStep
  *   | CountStep | NotSeeStep | FillStep | ReloadStep | SessionStep
- *   | PrintSessionStep | ApiStep | ReadStep | ExpectStep | PagesStep} Step
+ *   | PrintSessionStep | ApiStep | ReadStep | ExpectStep | PagesStep
+ *   | FieldsStep} Step
  * @typedef {{ steps: Step[], session?: Session, allow?: number[] }} Action
  */
 
@@ -337,6 +345,17 @@ async function run(step) {
         /** @type {HTMLElement} */ (element).click(),
       );
     }
+  } else if ("fields" in step) {
+    const shown = await page.evaluate(() => ({
+      path: location.pathname,
+      fields: Object.fromEntries(
+        [...document.querySelectorAll("[data-field]")].map((element) => [
+          element.getAttribute("data-field"),
+          element.getAttribute("data-value") ?? element.textContent ?? "",
+        ]),
+      ),
+    }));
+    log(JSON.stringify(shown));
   } else {
     throw new Error(`unknown step: ${JSON.stringify(step)}`);
   }

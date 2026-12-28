@@ -110,7 +110,11 @@ export default function Take() {
           <div className="mt-6">
             <div className="flex flex-wrap items-center gap-2">
               <KindTag kind={take.kind} />
-              <span className="text-meta text-ink-muted">
+              <span
+                className="text-meta text-ink-muted"
+                data-field="stated-at"
+                data-value={take.statedAt}
+              >
                 {formatDate(take.statedAt)}
               </span>
               {take.source && (
@@ -118,17 +122,23 @@ export default function Take() {
                   <span className="text-ink-muted" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-meta text-ink-muted">
+                  <span
+                    className="text-meta text-ink-muted"
+                    data-field="source"
+                  >
                     {take.source}
                   </span>
                 </>
               )}
             </div>
-            <h1 className="mt-3 max-w-[30ch] font-display text-headline text-ink text-balance">
+            <h1
+              className="mt-3 max-w-[30ch] font-display text-headline text-ink text-balance"
+              data-field="headline"
+            >
               {take.headline}
             </h1>
 
-            <div className="mt-4">
+            <div className="mt-4" data-field="pundit">
               <PunditChip
                 to={`/pundits/${take.pundit.slug}`}
                 name={take.pundit.name}
@@ -140,8 +150,14 @@ export default function Take() {
           {take.resolution && (
             <div className="mt-8 rounded-md border border-rule bg-paper-raised px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-center gap-3">
-                <VerdictBadge resolution={take.resolution.outcome} />
-                <span className="text-meta text-ink-muted">
+                <span data-field="verdict" data-value={take.resolution.outcome}>
+                  <VerdictBadge resolution={take.resolution.outcome} />
+                </span>
+                <span
+                  className="text-meta text-ink-muted"
+                  data-field="resolved-at"
+                  data-value={take.resolution.resolvedAt}
+                >
                   Resolved {formatDate(take.resolution.resolvedAt)}
                 </span>
               </div>
@@ -149,7 +165,10 @@ export default function Take() {
                 {verdictDescription[take.resolution.outcome]}
               </p>
               {take.resolution.notes && (
-                <p className="mt-2 text-body text-ink-muted text-pretty">
+                <p
+                  className="mt-2 text-body text-ink-muted text-pretty"
+                  data-field="notes"
+                >
                   {take.resolution.notes}
                 </p>
               )}
