@@ -1,6 +1,12 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { usePageData } from "../lib/actions";
-import { Avatar, PageShell, formatNumber } from "../components/ui";
+import {
+  Avatar,
+  PageShell,
+  Pager,
+  formatNumber,
+  usePageNumber,
+} from "../components/ui";
 
 type PunditsData = {
   pundits: Array<{
@@ -21,9 +27,7 @@ type PunditsData = {
 const PER_PAGE = 50;
 
 export default function Pundits() {
-  const [params] = useSearchParams();
-  const requested = Number(params.get("page") ?? "1");
-  const page = Number.isInteger(requested) && requested >= 1 ? requested : 1;
+  const page = usePageNumber();
   const { data, loading } = usePageData<PunditsData>(
     `/api/pundits?page=${page}`,
   );
@@ -138,38 +142,11 @@ export default function Pundits() {
             </div>
           )}
 
-          <nav
-            aria-label="Pages"
-            className="mt-6 flex items-center justify-between gap-4 text-meta text-ink-muted"
-          >
-            {current.page > 1 ? (
-              <Link
-                to={`/pundits?page=${current.page - 1}`}
-                rel="prev"
-                data-page-link="prev"
-                className="hover:text-ink transition-colors"
-              >
-                ← Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="tabular-nums">
-              Page {current.page} of {current.pageCount}
-            </span>
-            {current.page < current.pageCount ? (
-              <Link
-                to={`/pundits?page=${current.page + 1}`}
-                rel="next"
-                data-page-link="next"
-                className="hover:text-ink transition-colors"
-              >
-                Next →
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
+          <Pager
+            path="/pundits"
+            page={current.page}
+            pageCount={current.pageCount}
+          />
         </div>
       ) : null}
     </PageShell>

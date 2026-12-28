@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation, useSearchParams } from "react-router";
 import { signOut, useSession } from "../lib/auth-client";
 
 export type Resolution = "correct" | "incorrect" | "void";
@@ -54,17 +54,23 @@ export function SiteHeader() {
     <header className="bg-ink">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
             <Logo />
-            <nav aria-label="Site">
-              <NavLink
-                to="/pundits"
-                className={({ isActive }) =>
-                  `${headerLinkBase} ${isActive ? "decoration-runway" : "decoration-transparent"}`
-                }
-              >
-                Pundits
-              </NavLink>
+            <nav aria-label="Site" className="flex items-center gap-4 sm:gap-6">
+              {[
+                { to: "/takes", label: "Takes" },
+                { to: "/pundits", label: "Pundits" },
+              ].map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `${headerLinkBase} ${isActive ? "decoration-runway" : "decoration-transparent"}`
+                  }
+                >
+                  {label}
+                </NavLink>
+              ))}
             </nav>
           </div>
           <AccountNav />
@@ -325,6 +331,62 @@ export function Meter({
   );
 }
 
+/* ---------- paging ---------- */
+
+/** The page number in the URL's `?page=`, or 1 when it's missing or invalid. */
+export function usePageNumber() {
+  const [params] = useSearchParams();
+  const requested = Number(params.get("page") ?? "1");
+  return Number.isInteger(requested) && requested >= 1 ? requested : 1;
+}
+
+/** Previous and next links for a list split into pages at `path?page=N`. */
+export function Pager({
+  path,
+  page,
+  pageCount,
+}: {
+  path: string;
+  page: number;
+  pageCount: number;
+}) {
+  const link = "hover:text-ink transition-colors";
+  return (
+    <nav
+      aria-label="Pages"
+      className="mt-6 flex items-center justify-between gap-4 text-meta text-ink-muted"
+    >
+      {page > 1 ? (
+        <Link
+          to={`${path}?page=${page - 1}`}
+          rel="prev"
+          data-page-link="prev"
+          className={link}
+        >
+          ← Previous
+        </Link>
+      ) : (
+        <span />
+      )}
+      <span className="tabular-nums">
+        Page {page} of {pageCount}
+      </span>
+      {page < pageCount ? (
+        <Link
+          to={`${path}?page=${page + 1}`}
+          rel="next"
+          data-page-link="next"
+          className={link}
+        >
+          Next →
+        </Link>
+      ) : (
+        <span />
+      )}
+    </nav>
+  );
+}
+
 /* ---------- tables ---------- */
 
 export type TakeRow = {
@@ -362,7 +424,11 @@ export function TakesTable({ takes }: { takes: TakeRow[] }) {
           </thead>
           <tbody className="divide-y divide-rule">
             {takes.map((take) => (
-              <tr key={take.id}>
+              <tr
+                key={take.id}
+                data-take={take.slug}
+                data-stated-at={take.statedAt}
+              >
                 <td className="min-w-64 py-4 pr-6">
                   <div className="flex items-start gap-3">
                     {take.pundit && (

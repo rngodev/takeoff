@@ -1,0 +1,13 @@
+# Every run of browser.takes.take-link.click opened a take from the list's second page. Matches the effect's limit.
+type: sql
+query: >
+  select count(*) from inputs i
+  where i.effect = 'browser.takes.take-link.click'
+  and exists (
+    select 1 from outputs o where o.input_id = i.id and o.channel = 'browser'
+  )
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result == 6
