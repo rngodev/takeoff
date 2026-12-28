@@ -9,7 +9,8 @@ query: >
     'browser.take.position.agree', 'browser.take.position.disagree',
     'browser.take.position.change', 'browser.take.position.withdraw',
     'browser.take.boost', 'browser.take.unboost',
-    'browser.pundit.follow', 'browser.pundit.unfollow'
+    'browser.pundit.follow', 'browser.pundit.unfollow',
+    'browser.pundits.following'
   )
   and exists (
     select 1 from input_references r
@@ -19,4 +20,4 @@ query: >
     select 1 from input_references r
     where r.input_id = i.id and r.reference = 'variables.other'
   );
-expect: result == 32
+expect: result == 36

@@ -1,7 +1,18 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import * as Sentry from "@sentry/cloudflare";
-import { and, countDistinct, desc, eq, isNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { createAuth } from "./auth";
 import { createDb } from "./db";
 import {
@@ -105,6 +116,98 @@ app.get("/api/takes", async (c) => {
     .orderBy(desc(takes.statedAt));
 
   return c.json({ takes: rows });
+});
+
+const PUNDITS_PER_PAGE = 50;
+
+// Pundits ranked by best record: the share of their resolved takes that were
+// correct, highest first, with pundits who have nothing resolved last. Ties go
+// to more resolved takes, then name, then id, so every page is stable.
+// RNGO-275 replaces this ranking.
+app.get("/api/pundits", async (c) => {
+  const pageParam = c.req.query("page") ?? "1";
+  if (!/^[1-9][0-9]{0,8}$/.test(pageParam)) {
+    return c.json({ error: "page must be a positive whole number" }, 400);
+  }
+  const page = Number(pageParam);
+  const db = createDb(c.env);
+  const userId = await viewerId(c);
+
+  const correct =
+    sql<number>`count(*) filter (where ${resolutions.outcome} = 'correct')`.mapWith(
+      Number,
+    );
+  const incorrect =
+    sql<number>`count(*) filter (where ${resolutions.outcome} = 'incorrect')`.mapWith(
+      Number,
+    );
+  const resolved = sql`count(*) filter (where ${resolutions.outcome} in ('correct', 'incorrect'))`;
+  const share = sql`${correct}::float8 / nullif(${resolved}, 0)`;
+
+  const [rows, [totalRow]] = await Promise.all([
+    db
+      .select({
+        id: pundits.id,
+        slug: pundits.slug,
+        name: pundits.name,
+        image: pundits.image,
+        takes: count(takes.id),
+        correct,
+        incorrect,
+      })
+      .from(pundits)
+      .leftJoin(
+        takes,
+        and(eq(takes.punditId, pundits.id), isNull(takes.deletedAt)),
+      )
+      .leftJoin(
+        resolutions,
+        and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
+      )
+      .where(isNull(pundits.deletedAt))
+      .groupBy(pundits.id)
+      .orderBy(
+        sql`${share} desc nulls last`,
+        sql`${resolved} desc`,
+        asc(pundits.name),
+        asc(pundits.id),
+      )
+      .limit(PUNDITS_PER_PAGE)
+      .offset((page - 1) * PUNDITS_PER_PAGE),
+    db
+      .select({ total: count() })
+      .from(pundits)
+      .where(isNull(pundits.deletedAt)),
+  ]);
+
+  const followed = new Set<string>();
+  if (userId && rows.length > 0) {
+    const follows = await db
+      .select({ punditId: punditFollows.punditId })
+      .from(punditFollows)
+      .where(
+        and(
+          eq(punditFollows.userId, userId),
+          isNull(punditFollows.deletedAt),
+          inArray(
+            punditFollows.punditId,
+            rows.map((r) => r.id),
+          ),
+        ),
+      );
+    for (const f of follows) followed.add(f.punditId);
+  }
+
+  const total = totalRow?.total ?? 0;
+  return c.json({
+    pundits: rows.map(({ id, ...pundit }) => ({
+      ...pundit,
+      ...(userId ? { following: followed.has(id) } : {}),
+    })),
+    page,
+    pageCount: Math.max(1, Math.ceil(total / PUNDITS_PER_PAGE)),
+    total,
+  });
 });
 
 app.get("/api/pundits/:slug", async (c) => {

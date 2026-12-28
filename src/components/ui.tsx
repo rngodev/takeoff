@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { signOut, useSession } from "../lib/auth-client";
 
 export type Resolution = "correct" | "incorrect" | "void";
@@ -45,12 +45,28 @@ export function Logo() {
   );
 }
 
+const headerLinkBase =
+  "font-display text-label uppercase text-paper underline decoration-2 underline-offset-4 transition-colors hover:decoration-runway";
+const headerLink = `${headerLinkBase} decoration-transparent`;
+
 export function SiteHeader() {
   return (
     <header className="bg-ink">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between gap-4">
-          <Logo />
+          <div className="flex items-center gap-6">
+            <Logo />
+            <nav aria-label="Site">
+              <NavLink
+                to="/pundits"
+                className={({ isActive }) =>
+                  `${headerLinkBase} ${isActive ? "decoration-runway" : "decoration-transparent"}`
+                }
+              >
+                Pundits
+              </NavLink>
+            </nav>
+          </div>
           <AccountNav />
         </div>
       </div>
@@ -64,8 +80,7 @@ function AccountNav() {
   const location = useLocation();
   if (isPending) return null;
 
-  const link =
-    "font-display text-label uppercase text-paper underline decoration-transparent decoration-2 underline-offset-4 transition-colors hover:decoration-runway";
+  const link = headerLink;
 
   if (!session) {
     const onAuthPage = ["/sign-in", "/sign-up"].includes(location.pathname);
@@ -83,7 +98,10 @@ function AccountNav() {
 
   return (
     <nav aria-label="Account" className="flex items-center gap-4">
-      <span data-signed-in-as className="text-meta text-paper">
+      <span
+        data-signed-in-as
+        className="max-w-[10rem] truncate text-meta text-paper"
+      >
         {session.user.name}
       </span>
       <button type="button" onClick={() => signOut()} className={link}>

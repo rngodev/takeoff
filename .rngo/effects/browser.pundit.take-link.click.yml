@@ -1,3 +1,6 @@
+# A take on a pundit's page opens that take. The pundit is reached through one
+# of their takes, so they always have at least one: pundits seeded late in the
+# backfill can have none.
 prototype: realtime
 channel: browser
 limit: 6
@@ -5,13 +8,16 @@ generator:
   type: function
   expression: >-
     {'steps': [
-      {'goto': '/pundits/' + pundit.slug},
-      {'see': 'h1', 'text': pundit.name},
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'h1 ~ div a[href^="/pundits/"]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'},
       {'click': 'tbody a[href^="/takes/"]'},
       {'pathStartsWith': '/takes/'},
       {'see': 'h1'}
     ]}
   variables:
-    pundit:
+    take:
       type: reference
-      effect: pundits.create
+      effect: takes.create
