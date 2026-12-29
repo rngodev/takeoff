@@ -1,0 +1,15 @@
+# The slowest home page visit, in milliseconds: the whole browser action
+# (load /, wait for the takes table, count its rows). The home page lists
+# every take, so it slows as takes grow; other pages don't. -1 if no visit ran.
+#
+# Measured 2026-12-29 with a local `rngo eval` (31-day backfill, 22,371 takes):
+# home visits 4,976-5,225ms, take and pundit visits 175-313ms. The ci scenario
+# seeds fewer takes and sets its own threshold (.rngo/scenarios/ci.yml).
+# Tighten both once the home page paginates its takes (RNGO-242).
+type: sql
+query: >
+  select coalesce(max((m.data ->> 'ended_at') - (m.data ->> 'started_at')), -1)
+  from metadata m
+  join inputs i on i.id = m.input_id
+  where m.type = 'exec' and i.effect = 'browser.home.visit';
+expect: result >= 0 && result < 6500

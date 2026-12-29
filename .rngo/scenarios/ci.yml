@@ -8,3 +8,9 @@ value:
       # CI resets its Neon branch before deploying, and db:truncate refuses a remote host.
       hooks:
         truncate-db: null
+  signals:
+    # The 5-day backfill seeds 3,558 takes. Measured 2026-12-29: home visits
+    # 1,349-1,882ms on a PR preview (Workers + Neon from a GitHub runner) and
+    # 899-949ms with `pnpm eval`; take and pundit visits 175-804ms.
+    browser-home-loads-quickly:
+      expect: result >= 0 && result < 2500
