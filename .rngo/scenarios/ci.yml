@@ -9,8 +9,8 @@ value:
       hooks:
         truncate-db: null
   signals:
-    # The 5-day backfill seeds 3,558 takes. Measured 2026-12-29: home visits
-    # 1,349-1,882ms on a PR preview (Workers + Neon from a GitHub runner) and
-    # 899-949ms with `pnpm eval`; take and pundit visits 175-804ms.
+    # Pages load slower on a PR preview (Workers + Neon from a GitHub runner)
+    # than locally, and vary more. Measured 2026-12-29 on a preview: take and
+    # pundit visits 509-804ms. With `pnpm eval`, home visits took 187-212ms.
     browser-home-loads-quickly:
-      expect: result >= 0 && result < 2500
+      expect: result >= 0 && result < 1500

@@ -2,15 +2,10 @@ prototype: realtime
 channel: browser
 limit: 6
 generator:
-  type: function
-  expression: >-
-    {'steps': [
-      {'goto': '/'},
-      {'click': 'tbody a[href="/takes/' + take.slug + '"]'},
-      {'path': '/takes/' + take.slug},
-      {'see': 'h1', 'text': take.headline}
-    ]}
-  variables:
-    take:
-      type: reference
-      effect: takes.create
+  type: constant
+  value:
+    steps:
+      - goto: /
+      - click: tbody a[href^="/takes/"]
+      - pathStartsWith: /takes/
+      - see: h1

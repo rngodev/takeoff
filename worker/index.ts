@@ -92,18 +92,15 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
 app.get("/api/health", (c) => c.json({ status: "ok" }));
 
 const TAKES_PER_PAGE = 50;
+const HOME_PUNDITS = 20;
 
-// Takes, newest first. With `page`, 50 a page (ties broken by id, so every
-// take lands on exactly one page) plus the page count. Without it, every take:
-// the home page still loads them all until RNGO-242.
-app.get("/api/takes", async (c) => {
-  const pageParam = c.req.query("page");
-  if (pageParam !== undefined && !/^[1-9][0-9]{0,8}$/.test(pageParam)) {
-    return c.json({ error: "page must be a positive whole number" }, 400);
-  }
-  const db = createDb(c.env);
-  const active = and(isNull(takes.deletedAt), isNull(pundits.deletedAt));
-  const query = db
+// Takes whose pundit isn't deleted either.
+const activeTakes = and(isNull(takes.deletedAt), isNull(pundits.deletedAt));
+
+// Takes with their pundit and verdict, newest first, ties broken by id so
+// every take lands on exactly one page.
+function takesNewestFirst(db: ReturnType<typeof createDb>) {
+  return db
     .select({
       id: takes.id,
       slug: takes.slug,
@@ -122,21 +119,68 @@ app.get("/api/takes", async (c) => {
       resolutions,
       and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
     )
-    .where(active)
+    .where(activeTakes)
     .orderBy(desc(takes.statedAt), desc(takes.id));
+}
 
-  if (pageParam === undefined) {
-    return c.json({ takes: await query });
+// The home page: the latest page of takes, up to 20 of their pundits (in the
+// order of each one's newest take), and numbers that count every take.
+app.get("/api/home", async (c) => {
+  const db = createDb(c.env);
+  const [latest, [stats]] = await Promise.all([
+    takesNewestFirst(db).limit(TAKES_PER_PAGE),
+    db
+      .select({
+        total: count(),
+        correct: count(
+          sql`case when ${resolutions.outcome} = 'correct' then 1 end`,
+        ),
+        pending: count(sql`case when ${resolutions.id} is null then 1 end`),
+      })
+      .from(takes)
+      .innerJoin(pundits, eq(takes.punditId, pundits.id))
+      .leftJoin(
+        resolutions,
+        and(eq(resolutions.takeId, takes.id), isNull(resolutions.deletedAt)),
+      )
+      .where(activeTakes),
+  ]);
+  const punditsById = new Map(
+    latest.map((t) => [
+      t.punditId,
+      {
+        id: t.punditId,
+        slug: t.punditSlug,
+        name: t.punditName,
+        image: t.punditImage,
+      },
+    ]),
+  );
+  return c.json({
+    takes: latest,
+    pundits: [...punditsById.values()].slice(0, HOME_PUNDITS),
+    stats: stats ?? { total: 0, correct: 0, pending: 0 },
+  });
+});
+
+// Takes, newest first, 50 a page (the first without `page`), plus the page
+// count.
+app.get("/api/takes", async (c) => {
+  const pageParam = c.req.query("page") ?? "1";
+  if (!/^[1-9][0-9]{0,8}$/.test(pageParam)) {
+    return c.json({ error: "page must be a positive whole number" }, 400);
   }
-
+  const db = createDb(c.env);
   const page = Number(pageParam);
   const [rows, [totalRow]] = await Promise.all([
-    query.limit(TAKES_PER_PAGE).offset((page - 1) * TAKES_PER_PAGE),
+    takesNewestFirst(db)
+      .limit(TAKES_PER_PAGE)
+      .offset((page - 1) * TAKES_PER_PAGE),
     db
       .select({ total: count() })
       .from(takes)
       .innerJoin(pundits, eq(takes.punditId, pundits.id))
-      .where(active),
+      .where(activeTakes),
   ]);
   const total = totalRow?.total ?? 0;
   return c.json({

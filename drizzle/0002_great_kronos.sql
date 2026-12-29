@@ -1,0 +1,1 @@
+CREATE INDEX "takes_statedAt_id_idx" ON "takes" USING btree ("stated_at","id");
