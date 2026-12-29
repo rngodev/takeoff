@@ -3,35 +3,30 @@ trigger: hz(200, hour)
 metadata:
   table: positions
 generator:
-  type: object
-  properties:
-    id:
-      type: string
-      pattern: "[a-zA-Z0-9]{32}"
-    user_id:
-      type: function
-      expression: user.id
-      variables:
-        user:
-          type: reference
-          effect: users.create
-    take_id:
-      type: function
-      expression: take.id
-      variables:
-        take:
-          type: reference
-          effect: takes.create
-    stance:
-      type: select
-      options:
-        - weight: 3
-          generator: { type: constant, value: agree }
-        - weight: 2
-          generator: { type: constant, value: disagree }
-    created_at:
-      type: context
-      path: ["clock", "now"]
-    deleted_at:
-      type: constant
-      value: null
+  type: merge
+  generators:
+    - type: row
+    - type: soft-deletable
+    - type: object
+      properties:
+        user_id:
+          type: function
+          expression: user.id
+          variables:
+            user:
+              type: reference
+              effect: users.create
+        take_id:
+          type: function
+          expression: take.id
+          variables:
+            take:
+              type: reference
+              effect: takes.create
+        stance:
+          type: select
+          options:
+            - weight: 3
+              generator: { type: constant, value: agree }
+            - weight: 2
+              generator: { type: constant, value: disagree }

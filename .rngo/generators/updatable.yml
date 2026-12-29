@@ -1,0 +1,8 @@
+# For tables with an updated_at column. Seeded rows are never updated, so it
+# matches created_at.
+generator:
+  type: object
+  properties:
+    updated_at:
+      type: context
+      path: ["clock", "now"]
