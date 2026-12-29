@@ -145,6 +145,9 @@ export const takes = pgTable(
   (table) => [
     index("takes_punditId_idx").on(table.punditId),
     index("takes_createdByUserId_idx").on(table.createdByUserId),
+    // Lists of takes are newest first (a backward scan); the home page reads
+    // only the latest.
+    index("takes_statedAt_id_idx").on(table.statedAt, table.id),
   ],
 );
 

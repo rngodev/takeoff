@@ -15,6 +15,13 @@
       "when": 1777346686977,
       "tag": "0001_cold_mad_thinker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798561070179,
+      "tag": "0002_great_kronos",
+      "breakpoints": true
     }
   ]
 }

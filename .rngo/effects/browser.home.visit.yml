@@ -1,5 +1,7 @@
-# The home page lists every take. The count step's output is checked against
-# the seeded takes by the browser-home-lists-every-take signal.
+# The home page lists the latest page of takes and counts every take. Prints
+# the listed rows (slug, stated date), checked by
+# browser-home-lists-latest-takes, and the numbers, checked by
+# browser-home-stats-match-seed.
 prototype: realtime
 channel: browser
 limit: 9
@@ -10,5 +12,8 @@ generator:
       - goto: /
       - see: h1
         text: accountability
-      - see: tbody tr
-      - count: tbody tr
+      # The home page has no next link, so this reads its one page of rows.
+      - pages: "[data-home-takes]"
+        rows: tbody tr[data-take]
+        next: "[data-page-link=next]"
+      - fields: true

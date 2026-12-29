@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import {
+  formatNumber,
   PageShell,
   PunditChip,
   StatGrid,
@@ -7,56 +9,58 @@ import {
   type Resolution,
 } from "../components/ui";
 
-type Take = {
-  id: string;
-  slug: string;
-  headline: string;
-  kind: "objective" | "subjective";
-  statedAt: string;
-  punditId: string;
-  punditSlug: string;
-  punditName: string;
-  punditImage: string | null;
-  resolutionOutcome: Resolution | null;
+type HomeData = {
+  takes: Array<{
+    id: string;
+    slug: string;
+    headline: string;
+    kind: "objective" | "subjective";
+    statedAt: string;
+    punditSlug: string;
+    punditName: string;
+    punditImage: string | null;
+    resolutionOutcome: Resolution | null;
+  }>;
+  pundits: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    image: string | null;
+  }>;
+  stats: { total: number; correct: number; pending: number };
 };
 
 export default function Home() {
-  const [takes, setTakes] = useState<Take[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<HomeData | null>(null);
 
   useEffect(() => {
-    fetch("/api/takes")
-      .then((r) => r.json() as Promise<{ takes: Take[] }>)
-      .then((data) => setTakes(data.takes))
-      .finally(() => setLoading(false));
+    fetch("/api/home")
+      .then((r) => r.json() as Promise<HomeData>)
+      .then(setData);
   }, []);
 
-  const uniquePundits = Array.from(
-    new Map(
-      takes.map((t) => [
-        t.punditId,
-        {
-          id: t.punditId,
-          slug: t.punditSlug,
-          name: t.punditName,
-          image: t.punditImage,
-        },
-      ]),
-    ).values(),
-  );
-
+  // The numbers count every take, not just the latest ones listed below.
   const stats = [
-    { label: "Takes tracked", value: takes.length },
+    {
+      label: "Takes tracked",
+      value: data?.stats.total,
+      field: "takes",
+    },
     {
       label: "Verified correct",
-      value: takes.filter((t) => t.resolutionOutcome === "correct").length,
+      value: data?.stats.correct,
       tone: "correct" as const,
+      field: "correct",
     },
     {
       label: "Pending verdict",
-      value: takes.filter((t) => !t.resolutionOutcome).length,
+      value: data?.stats.pending,
+      field: "pending",
     },
-  ].map((s) => ({ ...s, value: loading ? "—" : s.value }));
+  ].map((s) => ({
+    ...s,
+    value: s.value === undefined ? "—" : formatNumber(s.value),
+  }));
 
   return (
     <PageShell>
@@ -71,15 +75,16 @@ export default function Home() {
         Welcome to the home of competive punditry.
       </p>
 
-      {!loading && uniquePundits.length > 0 && (
+      {data && data.pundits.length > 0 && (
         <div className="mt-8 flex flex-wrap gap-2">
-          {uniquePundits.map((pundit) => (
-            <PunditChip
-              key={pundit.id}
-              to={`/pundits/${pundit.slug}`}
-              name={pundit.name.split(" ")[0]}
-              image={pundit.image}
-            />
+          {data.pundits.map((pundit) => (
+            <span key={pundit.id} data-pundit-chip={pundit.slug}>
+              <PunditChip
+                to={`/pundits/${pundit.slug}`}
+                name={pundit.name.split(" ")[0]}
+                image={pundit.image}
+              />
+            </span>
           ))}
         </div>
       )}
@@ -88,18 +93,32 @@ export default function Home() {
         <StatGrid stats={stats} />
       </div>
 
-      <div className="mt-8">
-        <TakesTable
-          takes={takes.map((t) => ({
-            ...t,
-            pundit: {
-              slug: t.punditSlug,
-              name: t.punditName,
-              image: t.punditImage,
-            },
-          }))}
-        />
-      </div>
+      {data && (
+        <div data-home-takes className="mt-8">
+          <h2 className="font-display text-label uppercase text-ink-muted">
+            Latest takes
+          </h2>
+          <div className="mt-3">
+            <TakesTable
+              takes={data.takes.map((t) => ({
+                ...t,
+                pundit: {
+                  slug: t.punditSlug,
+                  name: t.punditName,
+                  image: t.punditImage,
+                },
+              }))}
+            />
+          </div>
+          <Link
+            to="/takes"
+            data-all-takes
+            className="mt-4 inline-flex text-meta text-ink-muted underline underline-offset-4 hover:text-ink transition-colors"
+          >
+            All takes
+          </Link>
+        </div>
+      )}
     </PageShell>
   );
 }
