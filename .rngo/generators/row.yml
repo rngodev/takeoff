@@ -1,0 +1,11 @@
+# The columns every table has: a Better Auth-style id and when the row was created.
+# Table effects merge this with their own columns (see .rngo/effects/*.create.yml).
+generator:
+  type: object
+  properties:
+    id:
+      type: string
+      pattern: "[a-zA-Z0-9]{32}"
+    created_at:
+      type: context
+      path: ["clock", "now"]

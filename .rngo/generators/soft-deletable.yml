@@ -1,0 +1,7 @@
+# For tables with a deleted_at column. Seeded rows are never deleted.
+generator:
+  type: object
+  properties:
+    deleted_at:
+      type: constant
+      value: null

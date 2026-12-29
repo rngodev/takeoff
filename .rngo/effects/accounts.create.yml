@@ -8,22 +8,19 @@ trigger: hz(60, hour)
 metadata:
   table: accounts
 generator:
-  type: function
-  expression: >-
-    {'id': id, 'account_id': user.id, 'provider_id': 'credential',
-      'user_id': user.id, 'password': password,
-      'created_at': now, 'updated_at': now}
-  variables:
-    id:
-      type: string
-      pattern: "[a-zA-Z0-9]{32}"
-    user:
-      type: reference
-      effect: users.create
-      cursor: unique
-    password:
-      type: constant
-      value: "d4e8016e0f3d11bf280f8b6d24bd3aa7:df8684398c13d697c3477bf66fd935bfbd9fbbd1fe706f8c0529a4ea4b3e3983c819aa448d618d097a878e6a6184fd9c25ccb79cd75f17fabc9896bef95f5fa2"
-    now:
-      type: context
-      path: ["clock", "now"]
+  type: merge
+  generators:
+    - type: row
+    - type: updatable
+    - type: function
+      expression: >-
+        {'account_id': user.id, 'provider_id': 'credential',
+          'user_id': user.id, 'password': password}
+      variables:
+        user:
+          type: reference
+          effect: users.create
+          cursor: unique
+        password:
+          type: constant
+          value: "d4e8016e0f3d11bf280f8b6d24bd3aa7:df8684398c13d697c3477bf66fd935bfbd9fbbd1fe706f8c0529a4ea4b3e3983c819aa448d618d097a878e6a6184fd9c25ccb79cd75f17fabc9896bef95f5fa2"
