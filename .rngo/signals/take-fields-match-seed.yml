@@ -5,6 +5,10 @@
 # milliseconds, and SQLite's date functions round to the millisecond. The
 # result names the first few mismatches, as
 # "<path> <field>: shows <x>, expected <y>"; empty when there are none.
+#
+# Seeded pundits and resolutions are read into materialized CTEs first. Joining
+# inputs on values inside their data compares every row with every other, which
+# is far slower the more data there is.
 type: sql
 query: >
   with visits as (
@@ -17,15 +21,21 @@ query: >
     where i.effect = 'take.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
   ),
+  pundits as materialized (
+    select data ->> '$.id' as pundit_id, data ->> '$.name' as name
+    from inputs where effect = 'pundits.create'
+  ),
+  resolutions as materialized (
+    select data ->> '$.take_id' as take_id, data
+    from inputs where effect = 'resolutions.create'
+  ),
   seeded as (
-    select v.path, v.f, t.data as take, p.data ->> '$.name' as pundit,
+    select v.path, v.f, t.data as take, p.name as pundit,
       res.data as resolution
     from visits v
     join inputs t on t.id = v.take_input
-    left join inputs p
-      on p.effect = 'pundits.create' and p.data ->> '$.id' = t.data ->> '$.pundit_id'
-    left join inputs res
-      on res.effect = 'resolutions.create' and res.data ->> '$.take_id' = t.data ->> '$.id'
+    left join pundits p on p.pundit_id = t.data ->> '$.pundit_id'
+    left join resolutions res on res.take_id = t.data ->> '$.id'
   ),
   checks(path, field, shown, expected) as (
     select path, 'headline', f ->> '$.headline', take ->> '$.headline' from seeded
