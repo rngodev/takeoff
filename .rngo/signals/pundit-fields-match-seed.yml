@@ -4,6 +4,10 @@
 # (correct of correct + incorrect; not shown when none are resolved). The
 # result names the first few mismatches, as
 # "<path> <field>: shows <x>, expected <y>"; empty when there are none.
+#
+# Seeded takes and resolutions are read into materialized CTEs first. Joining
+# inputs on values inside their data compares every row with every other, which
+# is far slower the more data there is.
 type: sql
 query: >
   with visits as (
@@ -16,16 +20,22 @@ query: >
     where i.effect = 'pundit.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
   ),
+  takes as materialized (
+    select data ->> '$.id' as take_id, data ->> '$.pundit_id' as pundit_id
+    from inputs where effect = 'takes.create'
+  ),
+  resolutions as materialized (
+    select data ->> '$.take_id' as take_id, data ->> '$.outcome' as outcome
+    from inputs where effect = 'resolutions.create'
+  ),
   records as (
     select p.id, p.data ->> '$.name' as name, p.data ->> '$.description' as description,
-      count(t.id) as takes,
-      count(*) filter (where r.data ->> '$.outcome' = 'correct') as correct,
-      count(*) filter (where r.data ->> '$.outcome' = 'incorrect') as incorrect
+      count(t.take_id) as takes,
+      count(*) filter (where r.outcome = 'correct') as correct,
+      count(*) filter (where r.outcome = 'incorrect') as incorrect
     from inputs p
-    left join inputs t
-      on t.effect = 'takes.create' and t.data ->> '$.pundit_id' = p.data ->> '$.id'
-    left join inputs r
-      on r.effect = 'resolutions.create' and r.data ->> '$.take_id' = t.data ->> '$.id'
+    left join takes t on t.pundit_id = p.data ->> '$.id'
+    left join resolutions r on r.take_id = t.take_id
     where p.effect = 'pundits.create'
     group by p.id
   ),
