@@ -1,0 +1,16 @@
+trigger: hz(4, day)
+end: prototype.start + days(1)
+metadata:
+  table: categories
+generator:
+  type: merge
+  generators:
+    - type: row
+    - type: object
+      properties:
+        slug:
+          type: string
+          pattern: "[a-z]{4,15}"
+        name:
+          type: string
+          pattern: "[A-Za-z ]{4,20}"

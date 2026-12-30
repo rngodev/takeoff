@@ -1,0 +1,16 @@
+# A take page's back link to its pundit leads to the pundit's page.
+limit: 6
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'main a[data-back=pundit]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create

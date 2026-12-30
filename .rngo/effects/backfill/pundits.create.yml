@@ -1,0 +1,61 @@
+trigger: hz(30, day)
+metadata:
+  table: pundits
+generator:
+  type: merge
+  generators:
+    - type: row
+    - type: updatable
+    - type: soft-deletable
+    - type: object
+      properties:
+        slug:
+          type: function
+          expression: "base + '-' + suffix"
+          variables:
+            base:
+              type: string
+              pattern: "[a-z0-9]{4,20}"
+            suffix:
+              type: string
+              pattern: "[a-z0-9]{6,8}"
+        name:
+          type: person-name
+        url:
+          type: select
+          options:
+            - weight: 3
+              generator:
+                type: function
+                expression: "'https://' + host + '.com'"
+                variables:
+                  host:
+                    type: string
+                    pattern: "[a-z]{4,12}"
+            - weight: 1
+              generator: { type: constant, value: null }
+        description:
+          type: select
+          options:
+            - weight: 3
+              generator:
+                type: string
+                pattern: "[A-Za-z0-9 ,.!?-]{20,200}"
+            - weight: 1
+              generator: { type: constant, value: null }
+        image:
+          type: function
+          expression: "'https://assets.ui.sh/avatars/' + string(n) + '.webp'"
+          variables:
+            n:
+              type: number
+              minimum: 1
+              maximum: 100
+              scale: 0
+        created_by_user_id:
+          type: function
+          expression: user.id
+          variables:
+            user:
+              type: reference
+              effect: users.create

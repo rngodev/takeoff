@@ -1,0 +1,28 @@
+# A pundit's name on the first page of the list opens their page, which shows
+# the same record the list does.
+limit: 6
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits'},
+      {'see': '[data-pundits-page="1"]'},
+      {'read': row, 'attr': 'data-pundit', 'save': 'slug'},
+      {'read': row, 'attr': 'data-correct', 'save': 'correct'},
+      {'click': row + ' a'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': '[data-action=follow], [data-stat=followers]'},
+      {'api': ['/api/pundits/', '$slug'], 'save': 'pundit'},
+      {'expect': '$pundit.pundit.slug', 'equals': '$slug'},
+      {'expect': '$pundit.pundit.stats.correct', 'equals': '$correct'}
+    ]}
+  variables:
+    row:
+      type: function
+      expression: "'tbody tr:nth-child(' + string(n) + ')'"
+      variables:
+        n:
+          type: number
+          minimum: 1
+          maximum: 50
+          scale: 0

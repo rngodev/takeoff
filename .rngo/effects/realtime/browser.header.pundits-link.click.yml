@@ -1,0 +1,20 @@
+# The header's Pundits link, from a take page, opens the first page of the
+# ranked pundit list.
+limit: 6
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'header a[href="/pundits"]', 'text': 'Pundits'},
+      {'path': '/pundits'},
+      {'see': 'h1', 'text': 'Pundits'},
+      {'see': '[data-pundits-page="1"]', 'text': 'Page 1 of'},
+      {'see': 'header a[href="/pundits"][aria-current=page]'},
+      {'count': 'tbody tr[data-pundit]'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
