@@ -192,9 +192,9 @@ The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page,
 
 The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`.
 
-The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45):
+The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45, as does `rngo audit export`):
 
 - `small` seeds 5 days of data instead of 31. CI and `pnpm eval` both use it.
 - `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `browser-home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.
 
-To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo`, `sqlite3` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario small`, prints the same summary as CI (`scripts/eval-summary.sql`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.
+To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario small`, prints the same summary as CI (`rngo audit export --format markdown`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.

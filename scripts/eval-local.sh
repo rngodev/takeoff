@@ -9,13 +9,13 @@
 # the same summary as CI, and stops everything on exit. Your .dev.vars and dev
 # database are untouched.
 #
-# Needs docker, rngo, lightpanda (`brew install lightpanda-io/browser/lightpanda`)
-# and sqlite3. Set LIGHTPANDA to use a lightpanda binary that isn't on PATH.
+# Needs docker, rngo and lightpanda (`brew install lightpanda-io/browser/lightpanda`).
+# Set LIGHTPANDA to use a lightpanda binary that isn't on PATH.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for tool in docker rngo "${LIGHTPANDA:-lightpanda}" sqlite3; do
+for tool in docker rngo "${LIGHTPANDA:-lightpanda}"; do
   if ! command -v "$tool" > /dev/null; then
     echo "eval: $tool is not installed (see scripts/eval-local.sh)" >&2
     exit 1
@@ -92,7 +92,8 @@ rngo eval --scenario small "$@" || status=$?
 
 # Only summarize a log from this run, not one left by an earlier run
 if [[ .rngo/evals/last/log.sqlite -nt "$logs/started" ]]; then
-  sqlite3 -box .rngo/evals/last/log.sqlite < scripts/eval-summary.sql
+  # Don't let a failed export replace the eval's exit code
+  rngo audit export --format markdown || true
 fi
 echo "eval: logs for the app are in $logs"
 exit "$status"
