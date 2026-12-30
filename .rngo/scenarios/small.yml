@@ -1,0 +1,7 @@
+# Less data, so an eval finishes sooner. It says nothing about where the eval
+# runs, so combine it with ci on a PR preview.
+type: merge
+value:
+  prototypes:
+    backfill:
+      start: now - days(5)

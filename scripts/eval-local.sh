@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs the rngo eval locally, the way CI runs it against a PR preview:
+# Runs the rngo eval locally, with the same data as CI's eval of a PR preview:
 #
 #   pnpm eval            # extra arguments go to `rngo eval`
 #
 # Starts a fresh Postgres (in Docker, kept in memory) and migrates it, builds
 # the app and serves the production build against that database, runs
-# `rngo eval --scenario ci` (whose browser channel starts Lightpanda), prints
+# `rngo eval --scenario small` (whose browser channel starts Lightpanda), prints
 # the same summary as CI, and stops everything on exit. Your .dev.vars and dev
 # database are untouched.
 #
@@ -88,7 +88,7 @@ wait_for "$API_BASE_URL/api/health" "$logs/preview.log"
 
 status=0
 touch "$logs/started"
-rngo eval --scenario ci "$@" || status=$?
+rngo eval --scenario small "$@" || status=$?
 
 # Only summarize a log from this run, not one left by an earlier run
 if [[ .rngo/evals/last/log.sqlite -nt "$logs/started" ]]; then

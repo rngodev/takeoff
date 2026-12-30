@@ -170,9 +170,10 @@ jobs:
           LIGHTPANDA_VERSION: "1.0.7"
 
       # Exits non-zero when a signal's expectation fails, which fails the check.
-      # The ci scenario skips the db channel's truncate: the deploy job reset the branch.
+      # The small scenario seeds less data. The ci scenario adapts the eval to a
+      # preview, e.g. by skipping the db channel's truncate: the deploy job reset the branch.
       - name: Evaluate
-        run: rngo eval --scenario ci
+        run: rngo eval --scenario small --scenario ci
         env:
           API_BASE_URL: ${{ needs.deploy.outputs.url }}
           DATABASE_URL: ${{ steps.db.outputs.db_url }}

@@ -1,8 +1,7 @@
+# Adapts an eval to a PR preview. How much data it seeds is up to other
+# scenarios, such as small.
 type: merge
 value:
-  prototypes:
-    backfill:
-      start: now - days(5)
   channels:
     db:
       # CI resets its Neon branch before deploying, and db:truncate refuses a remote host.
