@@ -1,0 +1,18 @@
+# A missing pundit shows the not-found page, whose back link leads to the
+# list of pundits.
+limit: 3
+generator:
+  type: function
+  expression: >-
+    {'allow': [404], 'steps': [
+      {'goto': '/pundits/' + slug},
+      {'see': '[data-not-found]', 'text': 'Pundit not found.'},
+      {'click': 'main a[data-back=pundits]', 'text': 'All pundits'},
+      {'path': '/pundits'},
+      {'see': 'h1', 'text': 'Pundits'},
+      {'see': '[data-pundits-page="1"]'}
+    ]}
+  variables:
+    slug:
+      type: string
+      pattern: "missing-[a-z0-9]{8}"

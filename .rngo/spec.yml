@@ -1,11 +1,20 @@
 key: takeoff
 seed: 1
+# Each prototype has a directory in effects/, and the effects in it use its settings.
 prototypes:
+  # Rows that already exist when the eval starts, loaded into the database.
   backfill:
     start: now - days(31)
     end: now
     channel: db
+  # Browser actions on the running app.
   realtime:
     start: now
+    end: now + minutes(3)
+    channel: browser
+  # Browser actions that start once the sign-ins in realtime have run, so there
+  # are sessions to reuse.
+  after-sign-in:
+    start: now + minutes(1)
     end: now + minutes(3)
     channel: browser

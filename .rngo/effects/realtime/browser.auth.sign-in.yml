@@ -1,0 +1,24 @@
+# Signs in as a seeded user (each a different one, cursor: unique) and prints
+# the session, which the signed-in actions reuse instead of signing in again.
+# Runs early in the realtime window, so sessions exist before the actions.
+end: now + seconds(50)
+limit: 16
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/sign-in'},
+      {'fill': 'input[name=email]', 'value': user.email},
+      {'fill': 'input[name=password]', 'value': 'takeoff-password'},
+      {'click': 'form button[type=submit]'},
+      {'see': '[data-signed-in-as]', 'text': user.name},
+      {'path': '/'},
+      {'api': '/api/auth/get-session', 'save': 'me'},
+      {'expect': '$me.user.email', 'equals': user.email},
+      {'printSession': {'user': user.id}}
+    ]}
+  variables:
+    user:
+      type: reference
+      effect: users.create
+      cursor: unique

@@ -1,0 +1,15 @@
+# Walks every page of the list of takes with the Next link and prints every
+# row (slug, stated date) in order, for the walk signals to check.
+limit: 1
+generator:
+  type: constant
+  value:
+    steps:
+      - goto: /takes
+      - see: h1
+        text: Takes
+      - notSee: "[data-page-link=prev]"
+      - pages: "[data-takes-page]"
+        rows: tbody tr[data-take]
+        next: "[data-page-link=next]"
+      - see: "[data-page-link=prev]"

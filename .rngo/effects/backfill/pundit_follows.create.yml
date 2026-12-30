@@ -1,0 +1,24 @@
+trigger: hz(50, hour)
+metadata:
+  table: pundit_follows
+generator:
+  type: merge
+  generators:
+    - type: row
+    - type: soft-deletable
+    - type: object
+      properties:
+        user_id:
+          type: function
+          expression: user.id
+          variables:
+            user:
+              type: reference
+              effect: users.create
+        pundit_id:
+          type: function
+          expression: pundit.id
+          variables:
+            pundit:
+              type: reference
+              effect: pundits.create

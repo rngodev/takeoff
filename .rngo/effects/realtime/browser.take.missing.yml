@@ -1,0 +1,18 @@
+# A missing take shows the not-found page, whose back link leads to the list
+# of every take.
+limit: 3
+generator:
+  type: function
+  expression: >-
+    {'allow': [404], 'steps': [
+      {'goto': '/takes/' + slug},
+      {'see': '[data-not-found]', 'text': 'Take not found.'},
+      {'click': 'main a[data-back=takes]', 'text': 'All takes'},
+      {'path': '/takes'},
+      {'see': 'h1', 'text': 'Takes'},
+      {'see': '[data-takes-page="1"]'}
+    ]}
+  variables:
+    slug:
+      type: string
+      pattern: "missing-[a-z0-9]{8}"

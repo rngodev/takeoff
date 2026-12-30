@@ -1,0 +1,9 @@
+limit: 6
+generator:
+  type: constant
+  value:
+    steps:
+      - goto: /
+      - click: tbody a[href^="/takes/"]
+      - pathStartsWith: /takes/
+      - see: h1

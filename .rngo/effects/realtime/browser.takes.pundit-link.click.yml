@@ -1,0 +1,22 @@
+# A take's pundit on the second page of the list opens that pundit's page.
+limit: 6
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes?page=2'},
+      {'see': '[data-takes-page="2"]', 'text': 'Page 2 of'},
+      {'click': row + ' a[href^="/pundits/"]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'}
+    ]}
+  variables:
+    row:
+      type: function
+      expression: "'tbody tr:nth-child(' + string(n) + ')'"
+      variables:
+        n:
+          type: number
+          minimum: 1
+          maximum: 50
+          scale: 0

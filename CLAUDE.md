@@ -172,13 +172,19 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
 
-**New page or link** — for a new page, add its route to `src/App.tsx` and to the list of pages at the end of `worker/index.ts`, or the server answers it with a 404. Then add a `browser.*` effect in `.rngo/effects/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
+**New page or link** — for a new page, add its route to `src/App.tsx` and to the list of pages at the end of `worker/index.ts`, or the server answers it with a 404. Then add a `browser.*` effect in `.rngo/effects/realtime/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
 
-**New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it, modelled on `browser.take.boost` and `browser.take.unboost`, plus a signed-out one, and add them to `browser-sessions-reused.yml`.
+**New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it in `.rngo/effects/after-sign-in/`, modelled on `browser.take.boost` and `browser.take.unboost`, plus a signed-out one, and add them to `browser-sessions-reused.yml`.
 
 ## rngo eval
 
 The `PR preview` workflow runs `rngo eval --scenario small --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser.
+
+Effects are grouped by prototype. Each directory in `.rngo/effects/` is named after a prototype in `.rngo/spec.yml`, and its effects get their channel, `start` and `end` from it, so an effect only sets what differs. The directory isn't part of the effect's name. Put a new effect in:
+
+- `backfill/` if it seeds a table. These load rows dated before the eval starts.
+- `realtime/` if it's a browser action that doesn't depend on a sign-in, such as visiting a page or clicking a link. The sign-ins and sign-ups that print sessions are here too, and end early.
+- `after-sign-in/` if it's a browser action that has to wait for those, such as one that reuses a session. These start a minute later. The signed-out and other sign-in checks run here too.
 
 Signed-in behaviour works like this:
 

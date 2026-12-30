@@ -1,5 +1,5 @@
 # The columns every table has: a Better Auth-style id and when the row was created.
-# Table effects merge this with their own columns (see .rngo/effects/*.create.yml).
+# Table effects merge this with their own columns (see .rngo/effects/backfill/).
 generator:
   type: object
   properties:

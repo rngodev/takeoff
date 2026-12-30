@@ -1,0 +1,21 @@
+trigger: hz(40, hour)
+metadata:
+  table: take_categories
+generator:
+  type: object
+  properties:
+    take_id:
+      type: function
+      expression: take.id
+      variables:
+        take:
+          type: reference
+          effect: takes.create
+          cursor: unique
+    category_id:
+      type: function
+      expression: category.id
+      variables:
+        category:
+          type: reference
+          effect: categories.create

@@ -1,0 +1,17 @@
+# Each visit takes a pundit that hasn't been visited yet (cursor: unique), so
+# the visits are a sample of distinct pundits. The browser-sampled-pundits
+# signal checks every visit opened a different pundit.
+limit: 24
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/pundits/' + pundit.slug},
+      {'see': 'h1', 'text': pundit.name},
+      {'fields': true}
+    ]}
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create
+      cursor: unique

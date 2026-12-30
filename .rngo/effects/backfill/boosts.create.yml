@@ -1,0 +1,24 @@
+trigger: hz(100, hour)
+metadata:
+  table: boosts
+generator:
+  type: merge
+  generators:
+    - type: row
+    - type: soft-deletable
+    - type: object
+      properties:
+        user_id:
+          type: function
+          expression: user.id
+          variables:
+            user:
+              type: reference
+              effect: users.create
+        take_id:
+          type: function
+          expression: take.id
+          variables:
+            take:
+              type: reference
+              effect: takes.create
