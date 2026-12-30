@@ -9,19 +9,9 @@ generator:
     - type: object
       properties:
         user_id:
-          type: function
-          expression: user.id
-          variables:
-            user:
-              type: reference
-              effect: users.create
+          type: user-id
         take_id:
-          type: function
-          expression: take.id
-          variables:
-            take:
-              type: reference
-              effect: takes.create
+          type: take-id
         stance:
           type: select
           options:

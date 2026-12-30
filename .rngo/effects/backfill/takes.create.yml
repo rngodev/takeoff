@@ -20,12 +20,7 @@ generator:
               type: string
               pattern: "[a-z0-9]{6,8}"
         pundit_id:
-          type: function
-          expression: pundit.id
-          variables:
-            pundit:
-              type: reference
-              effect: pundits.create
+          type: pundit-id
         headline:
           type: take-headline
         details:
@@ -68,9 +63,4 @@ generator:
           type: context
           path: ["clock", "now"]
         created_by_user_id:
-          type: function
-          expression: user.id
-          variables:
-            user:
-              type: reference
-              effect: users.create
+          type: user-id

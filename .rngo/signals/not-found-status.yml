@@ -1,0 +1,27 @@
+# Every page load of an address that names nothing (a made-up path, a missing
+# take or a missing pundit) got a 404 status from the server, not 200. The
+# number of such actions with any other page load; -1 if none ran. Real pages
+# answering 200 is covered by no-errors, which fails on any 404 an action
+# doesn't allow.
+type: sql
+query: >
+  with visits as (
+    select i.id from inputs i
+    where i.effect in (
+      'unknown-path.visit', 'take.missing', 'pundit.missing'
+    )
+  )
+  select case when (select count(*) from visits) = 0 then -1 else (
+    select count(*) from visits v
+    where not exists (
+      select 1 from outputs o
+      where o.input_id = v.id and o.channel = 'browser'
+      and o.data like 'goto %: 404'
+    )
+    or exists (
+      select 1 from outputs o
+      where o.input_id = v.id and o.channel = 'browser'
+      and o.data like 'goto %' and o.data not like 'goto %: 404'
+    )
+  ) end;
+expect: result == 0

@@ -44,18 +44,6 @@ generator:
             - weight: 1
               generator: { type: constant, value: null }
         image:
-          type: function
-          expression: "'https://assets.ui.sh/avatars/' + string(n) + '.webp'"
-          variables:
-            n:
-              type: number
-              minimum: 1
-              maximum: 100
-              scale: 0
+          type: avatar-url
         created_by_user_id:
-          type: function
-          expression: user.id
-          variables:
-            user:
-              type: reference
-              effect: users.create
+          type: user-id

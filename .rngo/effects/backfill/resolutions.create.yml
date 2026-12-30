@@ -9,13 +9,7 @@ generator:
     - type: object
       properties:
         take_id:
-          type: function
-          expression: take.id
-          variables:
-            take:
-              type: reference
-              effect: takes.create
-              cursor: unique
+          type: unique-take-id
         outcome:
           type: select
           options:
@@ -55,9 +49,4 @@ generator:
             - weight: 1
               generator: { type: constant, value: null }
         created_by_user_id:
-          type: function
-          expression: user.id
-          variables:
-            user:
-              type: reference
-              effect: users.create
+          type: user-id

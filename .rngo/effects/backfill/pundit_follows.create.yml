@@ -9,16 +9,6 @@ generator:
     - type: object
       properties:
         user_id:
-          type: function
-          expression: user.id
-          variables:
-            user:
-              type: reference
-              effect: users.create
+          type: user-id
         pundit_id:
-          type: function
-          expression: pundit.id
-          variables:
-            pundit:
-              type: reference
-              effect: pundits.create
+          type: pundit-id

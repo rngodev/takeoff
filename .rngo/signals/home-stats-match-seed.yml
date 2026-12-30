@@ -1,0 +1,28 @@
+# Every home page visit's numbers count every seeded take: takes tracked,
+# verified correct (resolved correct) and pending verdict (unresolved). The
+# number of visits whose numbers don't match; -1 if no visit printed them.
+type: sql
+query: >
+  with visits as (
+    select o.data ->> '$.fields' as fields from outputs o
+    join inputs i on i.id = o.input_id
+    where i.effect = 'home.visit' and o.level != 'error'
+    and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
+  ),
+  seeded as (
+    select
+      (select count(*) from inputs where effect = 'takes.create') as takes,
+      (select count(*) from inputs
+        where effect = 'resolutions.create'
+        and data ->> '$.outcome' = 'correct') as correct,
+      (select count(*) from inputs where effect = 'resolutions.create')
+        as resolved
+  )
+  select case when (select count(*) from visits) = 0 then -1 else (
+    select count(*) from visits, seeded s
+    where cast(replace(fields ->> '$.takes', ',', '') as integer) != s.takes
+      or cast(replace(fields ->> '$.correct', ',', '') as integer) != s.correct
+      or cast(replace(fields ->> '$.pending', ',', '') as integer)
+        != s.takes - s.resolved
+  ) end;
+expect: result == 0

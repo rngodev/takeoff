@@ -5,13 +5,7 @@ generator:
   type: object
   properties:
     take_id:
-      type: function
-      expression: take.id
-      variables:
-        take:
-          type: reference
-          effect: takes.create
-          cursor: unique
+      type: unique-take-id
     category_id:
       type: function
       expression: category.id

@@ -1,0 +1,16 @@
+# Each visit takes a take that hasn't been visited yet (cursor: unique), so a
+# run opens a sample of distinct take pages.
+limit: 36
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'fields': true}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+      cursor: unique
