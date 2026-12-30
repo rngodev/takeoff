@@ -10,6 +10,6 @@ value:
   signals:
     # Pages load slower on a PR preview (Workers + Neon from a GitHub runner)
     # than locally, and vary more. Measured 2026-12-29 on a preview: take and
-    # pundit visits 509-804ms. With `pnpm eval`, home visits took 187-212ms.
+    # pundit visits 509-804ms. Locally, home visits took 187-212ms.
     home-loads-quickly:
       expect: result >= 0 && result < 1500

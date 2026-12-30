@@ -200,7 +200,16 @@ The channels declare their own setup hooks, so a plain `rngo eval` against a run
 
 The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45, as does `rngo audit export`):
 
-- `small` seeds 5 days of data instead of 31. CI and `pnpm eval` both use it.
+- `small` seeds 5 days of data instead of 31. CI uses it, and it's quicker for local evals too.
 - `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.
 
-To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario small`, prints the same summary as CI (`rngo audit export --format markdown`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.
+To run it locally, with the dev database and the dev server running:
+
+```bash
+docker compose up -d
+pnpm db:migrate
+pnpm dev                      # in another terminal
+rngo eval --scenario small
+```
+
+**This wipes the dev database** and leaves the seeded data in it. rngo and `pnpm db:migrate` read `DATABASE_URL` from `.env`, and it has to be the same database as the one in `.dev.vars`, which the app uses. The eval needs `psql`, `rngo` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). For an app on another port, set `API_BASE_URL`, and `BETTER_AUTH_URL` in `.dev.vars` to match. For the same summary as CI, run `rngo audit export --format markdown` afterwards.

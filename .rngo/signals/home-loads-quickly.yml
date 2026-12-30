@@ -6,7 +6,7 @@
 # as other pages however many takes exist. Measured 2026-12-29 with a local
 # `rngo eval` (31-day backfill, 22,371 takes): home visits 206-413ms, take and
 # pundit visits 181-307ms. Before RNGO-242 it listed every take and took ~5s.
-# `pnpm eval` uses this threshold. The ci scenario sets its own
+# This threshold is for local evals. The ci scenario sets its own
 # (.rngo/scenarios/ci.yml).
 type: sql
 query: >
