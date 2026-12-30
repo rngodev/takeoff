@@ -1,0 +1,10 @@
+# The id of a seeded take that the effect hasn't used yet, for tables with at
+# most one row per take.
+generator:
+  type: function
+  expression: take.id
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+      cursor: unique

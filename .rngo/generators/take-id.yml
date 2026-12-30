@@ -1,0 +1,8 @@
+# The id of any seeded take. See unique-take-id to use each take once.
+generator:
+  type: function
+  expression: take.id
+  variables:
+    take:
+      type: reference
+      effect: takes.create

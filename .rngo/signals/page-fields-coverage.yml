@@ -1,0 +1,37 @@
+# The take and pundit visits covered every case the page-field signals
+# check: resolved and unresolved takes, takes with and without a source, and
+# pundits with and without a description. The result lists the cases no
+# visit covered; empty when every case was.
+type: sql
+query: >
+  with takes as (
+    select t.data ->> '$.source' is not null as sourced,
+      exists (
+        select 1 from inputs res
+        where res.effect = 'resolutions.create'
+        and res.data ->> '$.take_id' = t.data ->> '$.id'
+      ) as resolved
+    from inputs i
+    join input_references r
+      on r.input_id = i.id and r.reference = 'variables.take'
+    join inputs t on t.id = r.referenced_input_id
+    where i.effect = 'take.visit'
+  ),
+  pundits as (
+    select p.data ->> '$.description' is not null as described
+    from inputs i
+    join input_references r
+      on r.input_id = i.id and r.reference = 'variables.pundit'
+    join inputs p on p.id = r.referenced_input_id
+    where i.effect = 'pundit.visit'
+  ),
+  cases(name, covered) as (
+    select 'resolved take', exists (select 1 from takes where resolved)
+    union all select 'unresolved take', exists (select 1 from takes where not resolved)
+    union all select 'take with a source', exists (select 1 from takes where sourced)
+    union all select 'take without a source', exists (select 1 from takes where not sourced)
+    union all select 'pundit with a description', exists (select 1 from pundits where described)
+    union all select 'pundit without a description', exists (select 1 from pundits where not described)
+  )
+  select coalesce(group_concat(name, ', '), '') from cases where not covered;
+expect: result == ''

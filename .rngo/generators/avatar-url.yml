@@ -1,0 +1,10 @@
+# One of the 100 avatars that ui.sh hosts.
+generator:
+  type: function
+  expression: "'https://assets.ui.sh/avatars/' + string(n) + '.webp'"
+  variables:
+    n:
+      type: number
+      minimum: 1
+      maximum: 100
+      scale: 0

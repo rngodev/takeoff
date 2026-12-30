@@ -1,0 +1,8 @@
+# The id of any seeded user.
+generator:
+  type: function
+  expression: user.id
+  variables:
+    user:
+      type: reference
+      effect: users.create

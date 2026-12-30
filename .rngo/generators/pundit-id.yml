@@ -1,0 +1,8 @@
+# The id of any seeded pundit.
+generator:
+  type: function
+  expression: pundit.id
+  variables:
+    pundit:
+      type: reference
+      effect: pundits.create

@@ -1,0 +1,16 @@
+# Every browser action ran as many times as it should and passed: how many
+# inputs to the browser channel had a command that succeeded. It's short if an
+# action failed (scripts/browse.mjs exits non-zero) or if an effect sent fewer
+# inputs than its limit. `rngo audit export` lists the failed inputs, and how
+# many inputs each effect sent.
+#
+# The expected count is the sum of the limits of the effects in
+# .rngo/effects/realtime and .rngo/effects/after-sign-in. Update it when adding
+# or removing one, or changing its limit.
+type: sql
+query: >
+  select count(*) from metadata
+  where type = 'exec'
+  and data ->> 'channel' = 'browser'
+  and data ->> 'exit_status' = 0;
+expect: result == 262

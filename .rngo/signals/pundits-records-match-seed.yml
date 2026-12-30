@@ -1,0 +1,31 @@
+# Every pundit's record on the pundit list (correct and incorrect takes)
+# matches the seeded resolutions of their seeded takes. The number of rows
+# that don't; -1 if no walk printed its rows.
+type: sql
+query: >
+  with walks as (
+    select o.data from outputs o
+    join inputs i on i.id = o.input_id
+    where i.effect = 'pundits.pages' and o.level != 'error'
+    and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
+  ),
+  records as (
+    select p.data ->> '$.slug' as slug,
+      count(*) filter (where r.data ->> '$.outcome' = 'correct') as correct,
+      count(*) filter (where r.data ->> '$.outcome' = 'incorrect') as incorrect
+    from inputs p
+    left join inputs t
+      on t.effect = 'takes.create' and t.data ->> '$.pundit_id' = p.data ->> '$.id'
+    left join inputs r
+      on r.effect = 'resolutions.create' and r.data ->> '$.take_id' = t.data ->> '$.id'
+    where p.effect = 'pundits.create'
+    group by p.id
+  )
+  select case when (select count(*) from walks) = 0 then -1 else (
+    select count(*) from walks w, json_each(w.data, '$.rows') row
+    left join records s on s.slug = row.value ->> '$.pundit'
+    where s.slug is null
+      or cast(row.value ->> '$.correct' as integer) != s.correct
+      or cast(row.value ->> '$.incorrect' as integer) != s.incorrect
+  ) end;
+expect: result == 0

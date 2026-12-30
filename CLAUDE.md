@@ -172,15 +172,15 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 **New Cloudflare binding** — add to `wrangler.toml`, run `pnpm wrangler:types`, then add the type to `worker/bindings.d.ts`.
 
-**New page or link** — for a new page, add its route to `src/App.tsx` and to the list of pages at the end of `worker/index.ts`, or the server answers it with a 404. Then add a `browser.*` effect in `.rngo/effects/realtime/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), add a signal that expects that many passing runs, and bump the expected count in `.rngo/signals/browser-every-action-ran.yml`.
+**New page or link** — for a new page, add its route to `src/App.tsx` and to the list of pages at the end of `worker/index.ts`, or the server answers it with a 404. Then add an effect in `.rngo/effects/realtime/` that visits or clicks it (set a `limit` for how many times it runs, not a `trigger`), and add its limit to the expected count in `.rngo/signals/every-action-passed.yml`. It only needs a signal of its own to check more than that it ran and passed.
 
-**New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it in `.rngo/effects/after-sign-in/`, modelled on `browser.take.boost` and `browser.take.unboost`, plus a signed-out one, and add them to `browser-sessions-reused.yml`.
+**New signed-in action** — add a `PUT`/`DELETE` route that returns 401 without a session and soft-deletes whatever the user already holds before writing, report the viewer's state in the page's `GET` (`viewer`), and render an `ActionButton` from `src/components/ui.tsx` through `useSignedInAction` (`src/lib/actions.ts`). Then add browser effects for doing and undoing it in `.rngo/effects/after-sign-in/`, modelled on `take.boost` and `take.unboost`, plus a signed-out one, and add their limits to `every-action-passed.yml`.
 
 ## rngo eval
 
 The `PR preview` workflow runs `rngo eval --scenario small --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser.
 
-Effects are grouped by prototype. Each directory in `.rngo/effects/` is named after a prototype in `.rngo/spec.yml`, and its effects get their channel, `start` and `end` from it, so an effect only sets what differs. The directory isn't part of the effect's name. Put a new effect in:
+Effects are grouped by prototype. Each directory in `.rngo/effects/` is named after a prototype in `.rngo/spec.yml`, and its effects get their channel, `start` and `end` from it, so an effect only sets what differs. The directory isn't part of the effect's name: `realtime/take.visit.yml` is `take.visit`. Table effects are named after their table and end in `.create`, like `takes.create`; browser effects are named after the page or area they act on. Put a new effect in:
 
 - `backfill/` if it seeds a table. These load rows dated before the eval starts.
 - `realtime/` if it's a browser action that doesn't depend on a sign-in, such as visiting a page or clicking a link. The sign-ins and sign-ups that print sessions are here too, and end early.
@@ -189,18 +189,18 @@ Effects are grouped by prototype. Each directory in `.rngo/effects/` is named af
 Signed-in behaviour works like this:
 
 - `accounts.create` gives every seeded user the fake password `takeoff-password` (stored as a Better Auth hash).
-- `browser.auth.sign-in` signs in as seeded users and prints each session as a JSON line. The signed-in actions (`browser.take.*`, `browser.pundit.*`) reuse those sessions through `output` references instead of signing in again.
-- Each action puts the user in a known state through the API, acts in the UI, then checks the UI, the API, a reload, and what a signed-out visitor and another user (one from `browser.auth.sign-up`) see.
-- `browser.auth.sign-out` signs in on its own, because signing out ends the session for every action holding it.
+- `auth.sign-in` signs in as seeded users and prints each session as a JSON line. The signed-in actions (`take.*`, `pundit.*`) reuse those sessions through `output` references instead of signing in again.
+- Each action puts the user in a known state through the API, acts in the UI, then checks the UI, the API, a reload, and what a signed-out visitor and another user (one from `auth.sign-up`) see.
+- `auth.sign-out` signs in on its own, because signing out ends the session for every action holding it.
 - The steps `scripts/browse.mjs` understands are listed at the top of the script.
 
-The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page, with `Pager` and `usePageNumber` from `src/components/ui.tsx`. `browser.pundits.pages` and `browser.takes.pages` walk every page with the `pages` step and print every row (its `data-*` attributes) as one JSON line. Signals then check that line against the seeded rows: every row listed once, in the right order, and for pundits, with the seeded record. A new paginated list can be checked the same way. `pundits.create` seeds 30 pundits a day so the `small` scenario's 5-day backfill fills more than two pages.
+The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page, with `Pager` and `usePageNumber` from `src/components/ui.tsx`. `pundits.pages` and `takes.pages` walk every page with the `pages` step and print every row (its `data-*` attributes) as one JSON line. Signals then check that line against the seeded rows: every row listed once, in the right order, and for pundits, with the seeded record. A new paginated list can be checked the same way. `pundits.create` seeds 30 pundits a day so the `small` scenario's 5-day backfill fills more than two pages.
 
 The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`.
 
 The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45, as does `rngo audit export`):
 
 - `small` seeds 5 days of data instead of 31. CI and `pnpm eval` both use it.
-- `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `browser-home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.
+- `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.
 
 To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario small`, prints the same summary as CI (`rngo audit export --format markdown`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.

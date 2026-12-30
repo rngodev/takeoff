@@ -1,0 +1,31 @@
+# Every walk through the pundit list showed pundits in ranked order: the share
+# of resolved takes that were correct never goes up down the list, and pundits
+# with nothing resolved come last. The number of out-of-order rows; -1 if no
+# walk printed its rows.
+type: sql
+query: >
+  with walks as (
+    select o.rowid as id, o.data from outputs o
+    join inputs i on i.id = o.input_id
+    where i.effect = 'pundits.pages' and o.level != 'error'
+    and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
+  ),
+  rows as (
+    select w.id as walk, cast(r.key as integer) as position,
+      cast(r.value ->> '$.correct' as real) as correct,
+      cast(r.value ->> '$.correct' as real) + cast(r.value ->> '$.incorrect' as real) as resolved
+    from walks w, json_each(w.data, '$.rows') r
+  ),
+  ranked as (
+    select case when resolved > 0 then correct / resolved end as share,
+      lag(case when resolved > 0 then correct / resolved end)
+        over (partition by walk order by position) as previous,
+      position
+    from rows
+  )
+  select case when (select count(*) from walks) = 0 then -1 else (
+    select count(*) from ranked
+    where position > 0
+    and ((share is not null and previous is null) or share > previous)
+  ) end;
+expect: result == 0
