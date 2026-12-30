@@ -178,7 +178,7 @@ pnpm dlx auth@latest generate --config ./better-auth.config.ts --output ./db/sch
 
 ## rngo eval
 
-The `PR preview` workflow runs `rngo eval --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser.
+The `PR preview` workflow runs `rngo eval --scenario small --scenario ci` against each PR's preview on every push. The `db` channel seeds the Neon branch, and the `browser` channel runs `scripts/browse.mjs` (puppeteer-core) in a Lightpanda headless browser.
 
 Signed-in behaviour works like this:
 
@@ -188,8 +188,13 @@ Signed-in behaviour works like this:
 - `browser.auth.sign-out` signs in on its own, because signing out ends the session for every action holding it.
 - The steps `scripts/browse.mjs` understands are listed at the top of the script.
 
-The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page, with `Pager` and `usePageNumber` from `src/components/ui.tsx`. `browser.pundits.pages` and `browser.takes.pages` walk every page with the `pages` step and print every row (its `data-*` attributes) as one JSON line. Signals then check that line against the seeded rows: every row listed once, in the right order, and for pundits, with the seeded record. A new paginated list can be checked the same way. `pundits.create` seeds 30 pundits a day so the `ci` scenario's 5-day backfill fills more than two pages.
+The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page, with `Pager` and `usePageNumber` from `src/components/ui.tsx`. `browser.pundits.pages` and `browser.takes.pages` walk every page with the `pages` step and print every row (its `data-*` attributes) as one JSON line. Signals then check that line against the seeded rows: every row listed once, in the right order, and for pundits, with the seeded record. A new paginated list can be checked the same way. `pundits.create` seeds 30 pundits a day so the `small` scenario's 5-day backfill fills more than two pages.
 
-The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`. The `ci` scenario (`.rngo/scenarios/ci.yml`) shortens the backfill, removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `browser-home-loads-quickly`, since pages load slower on a preview than locally. These need an rngo whose channels have a `transport` and `hooks`, and whose spec has top-level scenarios.
+The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`.
 
-To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo`, `sqlite3` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario ci`, prints the same summary as CI (`scripts/eval-summary.sql`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.
+The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45):
+
+- `small` seeds 5 days of data instead of 31. CI and `pnpm eval` both use it.
+- `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `browser-home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.
+
+To run it locally, run `pnpm eval` (`scripts/eval-local.sh`). It needs Docker, `rngo`, `sqlite3` and Lightpanda (`brew install lightpanda-io/browser/lightpanda`). It starts a fresh in-memory Postgres, migrates it, builds and serves the app against it, runs `rngo eval --scenario small`, prints the same summary as CI (`scripts/eval-summary.sql`) and stops everything on exit. It doesn't touch `.dev.vars` or the dev database, and each run starts from an empty database, as the fixed seed requires. Extra arguments go to `rngo eval`.
