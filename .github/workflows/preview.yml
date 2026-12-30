@@ -178,13 +178,10 @@ jobs:
           API_BASE_URL: ${{ needs.deploy.outputs.url }}
           DATABASE_URL: ${{ steps.db.outputs.db_url }}
 
-      # rngo's live progress display doesn't render without a TTY, so print
-      # the simulation details from the log into the job summary instead
+      # Shows the results on the workflow run's page, whether or not the eval passed
       - name: Summarize eval
         if: always()
-        run: |
-          sqlite3 -markdown .rngo/evals/last/log.sqlite < scripts/eval-summary.sql \
-            > "$GITHUB_STEP_SUMMARY"
+        run: rngo audit export --format markdown >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload eval log
         if: always()
