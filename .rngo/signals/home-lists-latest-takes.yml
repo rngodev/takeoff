@@ -5,14 +5,14 @@
 type: sql
 query: >
   with visits as materialized (
-    select o.rowid as id, o.data from outputs o
-    join inputs i on i.id = o.input_id
+    select o.id, o.data from outputs o
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'home.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
   ),
   seeded as materialized (
     select data ->> '$.slug' as slug, data ->> '$.stated_at' as stated_at
-    from inputs where effect = 'takes.create'
+    from view_inputs where effect = 'takes.create'
   ),
   latest as materialized (
     select slug from seeded order by stated_at desc limit 50

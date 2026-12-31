@@ -9,8 +9,7 @@
 # or removing one, or changing its limit.
 type: sql
 query: >
-  select count(*) from metadata
-  where type = 'exec'
-  and data ->> 'channel' = 'browser'
-  and data ->> 'exit_status' = 0;
+  select count(*) from execs x
+  join view_inputs i on i.id = x.input_id
+  where i.channel = 'browser' and x.exit_status = 0;
 expect: result == 262

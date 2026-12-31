@@ -198,7 +198,7 @@ The Pundits (`/pundits`) and Takes (`/takes`) pages are paginated, 50 to a page,
 
 The channels declare their own setup hooks, so a plain `rngo eval` against a running app works too: the `db` channel truncates the database first (`pnpm db:truncate`, which refuses a non-local host), and the `browser` channel starts Lightpanda on port 9222 and waits for `$API_BASE_URL/api/health`.
 
-The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (needs rngo 0.45, as does `rngo audit export`):
+The scenarios in `.rngo/scenarios/` each make one choice, and can be combined by passing `--scenario` more than once (the signals need rngo 0.46):
 
 - `small` seeds 5 days of data instead of 31. CI uses it, and it's quicker for local evals too.
 - `ci` adapts an eval to a PR preview, without changing how much data is seeded. It removes the `truncate-db` hook (CI resets its Neon branch before deploying), and sets its own threshold for `home-loads-quickly`, since pages load slower on a preview than locally. Only CI uses it.

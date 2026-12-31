@@ -5,8 +5,8 @@
 type: sql
 query: >
   with walks as (
-    select o.rowid as id, o.data from outputs o
-    join inputs i on i.id = o.input_id
+    select o.id, o.data from outputs o
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'pundits.pages' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
   ),
