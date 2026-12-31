@@ -3,6 +3,6 @@
 type: sql
 query: >
   select count(distinct r.referenced_input_id) from input_references r
-  join inputs i on i.id = r.input_id
-  where r.reference = 'variables.sign_in';
+  join reference_names n on n.id = r.reference_id
+  where n.name = 'variables.sign_in';
 expect: result >= 8

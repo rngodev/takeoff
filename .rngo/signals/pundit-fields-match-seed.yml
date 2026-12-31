@@ -14,26 +14,27 @@ query: >
     select o.data ->> '$.path' as path, o.data -> '$.fields' as f,
       r.referenced_input_id as pundit_input
     from outputs o
-    join inputs i on i.id = o.input_id
-    join input_references r
-      on r.input_id = i.id and r.reference = 'variables.pundit'
+    join view_inputs i on i.id = o.input_id
+    join input_references r on r.input_id = i.id
+      join reference_names n
+      on n.id = r.reference_id and n.name = 'variables.pundit'
     where i.effect = 'pundit.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
   ),
   takes as materialized (
     select data ->> '$.id' as take_id, data ->> '$.pundit_id' as pundit_id
-    from inputs where effect = 'takes.create'
+    from view_inputs where effect = 'takes.create'
   ),
   resolutions as materialized (
     select data ->> '$.take_id' as take_id, data ->> '$.outcome' as outcome
-    from inputs where effect = 'resolutions.create'
+    from view_inputs where effect = 'resolutions.create'
   ),
   records as (
     select p.id, p.data ->> '$.name' as name, p.data ->> '$.description' as description,
       count(t.take_id) as takes,
       count(*) filter (where r.outcome = 'correct') as correct,
       count(*) filter (where r.outcome = 'incorrect') as incorrect
-    from inputs p
+    from view_inputs p
     left join takes t on t.pundit_id = p.data ->> '$.id'
     left join resolutions r on r.take_id = t.take_id
     where p.effect = 'pundits.create'

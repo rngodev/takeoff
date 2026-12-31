@@ -9,23 +9,23 @@ type: sql
 query: >
   with walks as (
     select o.data from outputs o
-    join inputs i on i.id = o.input_id
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'pundits.pages' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
   ),
   takes as materialized (
     select data ->> '$.id' as take_id, data ->> '$.pundit_id' as pundit_id
-    from inputs where effect = 'takes.create'
+    from view_inputs where effect = 'takes.create'
   ),
   resolutions as materialized (
     select data ->> '$.take_id' as take_id, data ->> '$.outcome' as outcome
-    from inputs where effect = 'resolutions.create'
+    from view_inputs where effect = 'resolutions.create'
   ),
   records as (
     select p.data ->> '$.slug' as slug,
       count(*) filter (where r.outcome = 'correct') as correct,
       count(*) filter (where r.outcome = 'incorrect') as incorrect
-    from inputs p
+    from view_inputs p
     left join takes t on t.pundit_id = p.data ->> '$.id'
     left join resolutions r on r.take_id = t.take_id
     where p.effect = 'pundits.create'

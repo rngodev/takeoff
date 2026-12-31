@@ -2,8 +2,8 @@
 # reuse: one JSON line with a session cookie.
 type: sql
 query: >
-  select count(distinct i.id) from inputs i
-  join outputs o on o.input_id = i.id and o.channel = 'browser'
+  select count(distinct i.id) from view_inputs i
+  join view_outputs o on o.input_id = i.id and o.channel = 'browser'
   where i.effect in ('auth.sign-in', 'auth.sign-up')
   and o.level != 'error'
   and case when json_valid(o.data)

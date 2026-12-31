@@ -6,7 +6,7 @@
 type: sql
 query: >
   with visits as (
-    select i.id from inputs i
+    select i.id from view_inputs i
     where i.effect in (
       'unknown-path.visit', 'take.missing', 'pundit.missing'
     )
@@ -14,12 +14,12 @@ query: >
   select case when (select count(*) from visits) = 0 then -1 else (
     select count(*) from visits v
     where not exists (
-      select 1 from outputs o
+      select 1 from view_outputs o
       where o.input_id = v.id and o.channel = 'browser'
       and o.data like 'goto %: 404'
     )
     or exists (
-      select 1 from outputs o
+      select 1 from view_outputs o
       where o.input_id = v.id and o.channel = 'browser'
       and o.data like 'goto %' and o.data not like 'goto %: 404'
     )

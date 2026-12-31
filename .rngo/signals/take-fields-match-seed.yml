@@ -15,19 +15,20 @@ query: >
     select o.data ->> '$.path' as path, o.data -> '$.fields' as f,
       r.referenced_input_id as take_input
     from outputs o
-    join inputs i on i.id = o.input_id
-    join input_references r
-      on r.input_id = i.id and r.reference = 'variables.take'
+    join view_inputs i on i.id = o.input_id
+    join input_references r on r.input_id = i.id
+      join reference_names n
+      on n.id = r.reference_id and n.name = 'variables.take'
     where i.effect = 'take.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
   ),
   pundits as materialized (
     select data ->> '$.id' as pundit_id, data ->> '$.name' as name
-    from inputs where effect = 'pundits.create'
+    from view_inputs where effect = 'pundits.create'
   ),
   resolutions as materialized (
     select data ->> '$.take_id' as take_id, data
-    from inputs where effect = 'resolutions.create'
+    from view_inputs where effect = 'resolutions.create'
   ),
   seeded as (
     select v.path, v.f, t.data as take, p.name as pundit,

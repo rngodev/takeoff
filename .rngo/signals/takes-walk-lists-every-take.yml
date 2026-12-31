@@ -5,12 +5,12 @@ type: sql
 query: >
   with walks as (
     select o.data from outputs o
-    join inputs i on i.id = o.input_id
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'takes.pages' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
   ),
   seeded as (
-    select data ->> '$.slug' as slug from inputs where effect = 'takes.create'
+    select data ->> '$.slug' as slug from view_inputs where effect = 'takes.create'
   )
   select case when (select count(*) from walks) = 0 then -1 else (
     select count(*) from walks w

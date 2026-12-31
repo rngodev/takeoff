@@ -5,17 +5,17 @@ type: sql
 query: >
   with visits as (
     select o.data ->> '$.fields' as fields from outputs o
-    join inputs i on i.id = o.input_id
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'home.visit' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.fields' end is not null
   ),
   seeded as (
     select
-      (select count(*) from inputs where effect = 'takes.create') as takes,
-      (select count(*) from inputs
+      (select count(*) from view_inputs where effect = 'takes.create') as takes,
+      (select count(*) from view_inputs
         where effect = 'resolutions.create'
         and data ->> '$.outcome' = 'correct') as correct,
-      (select count(*) from inputs where effect = 'resolutions.create')
+      (select count(*) from view_inputs where effect = 'resolutions.create')
         as resolved
   )
   select case when (select count(*) from visits) = 0 then -1 else (

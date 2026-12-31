@@ -10,8 +10,8 @@
 # (.rngo/scenarios/ci.yml).
 type: sql
 query: >
-  select coalesce(max((m.data ->> 'ended_at') - (m.data ->> 'started_at')), -1)
-  from metadata m
-  join inputs i on i.id = m.input_id
-  where m.type = 'exec' and i.effect = 'home.visit';
+  select coalesce(max(x.ended_at - x.started_at), -1)
+  from execs x
+  join view_inputs i on i.id = x.input_id
+  where i.effect = 'home.visit';
 expect: result >= 0 && result < 800

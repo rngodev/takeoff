@@ -8,8 +8,8 @@
 type: sql
 query: >
   with walks as materialized (
-    select o.rowid as id, o.data from outputs o
-    join inputs i on i.id = o.input_id
+    select o.id, o.data from outputs o
+    join view_inputs i on i.id = o.input_id
     where i.effect = 'takes.pages' and o.level != 'error'
     and case when json_valid(o.data) then o.data ->> '$.pages' end is not null
   ),
@@ -19,7 +19,7 @@ query: >
     from walks w, json_each(w.data, '$.rows') r
     union all
     select null, null, data ->> '$.slug', data ->> '$.stated_at'
-    from inputs where effect = 'takes.create'
+    from view_inputs where effect = 'takes.create'
   ),
   dated as (
     select walk, position,

@@ -7,22 +7,24 @@ query: >
   with takes as (
     select t.data ->> '$.source' is not null as sourced,
       exists (
-        select 1 from inputs res
+        select 1 from view_inputs res
         where res.effect = 'resolutions.create'
         and res.data ->> '$.take_id' = t.data ->> '$.id'
       ) as resolved
-    from inputs i
-    join input_references r
-      on r.input_id = i.id and r.reference = 'variables.take'
+    from view_inputs i
+    join input_references r on r.input_id = i.id
+      join reference_names n
+      on n.id = r.reference_id and n.name = 'variables.take'
     join inputs t on t.id = r.referenced_input_id
     where i.effect = 'take.visit'
   ),
   pundits as (
     select p.data ->> '$.description' is not null as described
-    from inputs i
-    join input_references r
-      on r.input_id = i.id and r.reference = 'variables.pundit'
-    join inputs p on p.id = r.referenced_input_id
+    from view_inputs i
+    join input_references r on r.input_id = i.id
+      join reference_names n
+      on n.id = r.reference_id and n.name = 'variables.pundit'
+    join view_inputs p on p.id = r.referenced_input_id
     where i.effect = 'pundit.visit'
   ),
   cases(name, covered) as (

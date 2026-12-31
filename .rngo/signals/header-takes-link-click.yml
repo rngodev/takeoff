@@ -2,15 +2,15 @@
 # list of takes and counted a full page of 50. Matches the effect's limit.
 type: sql
 query: >
-  select count(*) from inputs i
+  select count(*) from view_inputs i
   where i.effect = 'header.takes-link.click'
   and exists (
-    select 1 from outputs o
+    select 1 from view_outputs o
     where o.input_id = i.id and o.channel = 'browser'
     and o.data = 'count tbody tr[data-take]: 50'
   )
   and not exists (
-    select 1 from outputs o
+    select 1 from view_outputs o
     where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
   );
 expect: result == 6
